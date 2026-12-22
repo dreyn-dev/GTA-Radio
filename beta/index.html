@@ -113,7 +113,7 @@ function pt(s){need(s);const q=s/ST-i0,i=clamp(floor(q),0,tab.length-2),f=q-i,a=
 
 /* ---- shared shader code ---- */
 const U={uA:{value:C('#101a3a')},uB:{value:C('#a04a60')},uSunC:{value:C('#000')},uSunD:{value:new V3(0,.1,-1)},uGround:{value:C('#1a2418')},uLampC:{value:C('#ffb060')},uAcc:{value:C('#ff7ac6')},uAcc2:{value:C('#5ce1ff')},
- uNight:{value:1},uFog:{value:.006},uTime:{value:0},uWet:{value:0},uLamp:{value:1},uHead:{value:1},uF:{value:new V3(0,0,-1)},uRt:{value:new V3(1,0,0)},uOff:{value:new T.Vector2()},uTun:{value:0},uBay:{value:0},uPx:{value:1}};
+ uNight:{value:1},uFog:{value:.006},uTime:{value:0},uWet:{value:0},uLamp:{value:1},uHead:{value:1},uF:{value:new V3(0,0,-1)},uRt:{value:new V3(1,0,0)},uOff:{value:new T.Vector2()},uTun:{value:0},uBay:{value:0},uPx:{value:1},uLp:{value:Array.from({length:12},()=>new T.Vector4())},uLq:{value:Array.from({length:12},()=>new T.Vector4())},uLn:{value:0}};
 const COM=`precision highp float;
 uniform vec3 uA,uB,uSunC,uSunD,uGround,uLampC,uAcc,uAcc2,uF,uRt;uniform float uNight,uFog,uTime,uWet,uLamp,uHead,uTun,uBay;uniform vec2 uOff;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -125,18 +125,25 @@ vec3 fogged(vec3 c,vec3 p){float l=length(p);float f=1.-exp(-pow(l*uFog,1.5));re
 float beam(vec3 p,vec3 n){vec3 v=p-uF*1.4+vec3(0,.55,0);float d=length(v);v/=d;float f=dot(v,uF),r=dot(v,uRt);
  float b=(exp(-pow((r+.05)*4.2,2.))+exp(-pow((r-.07)*4.2,2.)))*.6*smoothstep(.045,-.02,v.y)+exp(-r*r*7.)*.09;
  return b*step(0.,f)*26./(9.+d*d*.021+d*.25)*(.3+.7*max(dot(n,-v),0.))*uHead;}
-float pool(vec2 q){float ds=mod(q.y+20.,40.)-20.;return exp(-ds*ds/75.)*(exp(-pow(q.x-3.6,2.)/26.)+exp(-pow(q.x+3.6,2.)/26.))*uLamp;}
+float pool(vec2 q){float ds=mod(q.y+20.,40.)-20.;return (exp(-ds*ds/60.)*2.3+.18)*(exp(-pow(q.x-3.6,2.)/22.)+exp(-pow(q.x+3.6,2.)/22.))*uLamp;}
 vec3 shade(vec3 a,vec3 n,vec3 p,vec2 q){vec3 l=mix(uB,uA,.5+.5*n.y)*(.55-.35*uTun);l+=uSunC*max(dot(n,uSunD),0.)*.9*(1.-uTun);l+=vec3(1.,.93,.8)*beam(p,n);l+=uLampC*pool(q)*(.35+.65*max(n.y,0.))*.9;return a*l;}
 `;
 const mat=(vs,fs,o={})=>new T.ShaderMaterial({uniforms:U,vertexShader:vs,fragmentShader:COM+fs,...o});
-const gMat=mat(`attribute vec4 q;varying vec4 vQ;varying vec3 vP,vN;void main(){vQ=q;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normal;gl_Position=projectionMatrix*viewMatrix*w;}`,`
+const NL_=12;
+const LIT=`uniform vec4 uLp[12],uLq[12];uniform int uLn; // place + kind (0 street lamp, 1 headlight, 2 tail light); colour + distance along the road
+void lights(vec3 p,vec3 rf,float s,float wet,inout vec3 dif,inout vec3 spec){vec2 ra=rf.xz/max(length(rf.xz),.001);float re=rf.y;
+ for(int i=0;i<12;i++){if(i>=uLn)break;vec3 v=uLp[i].xyz-p;float l=length(v),k=uLp[i].w;vec2 h=v.xz/max(length(v.xz),.01);float az=ra.x*h.y-ra.y*h.x,el=re-v.y/l;
+  float w=k<.5?.045:.03;spec+=uLq[i].rgb*step(0.,dot(ra,h))*exp(-az*az/(w*w))*exp(-el*el/(k<.5?.030:.012))/(1.+l*(k<.5?.035:.05));
+  if(k>.5){float f=mod(uLq[i].w-s+8000.,16000.)-8000.,x=dot(v.xz,uRt.xz);dif+=uLq[i].rgb*(k<1.5?exp(-x*x/(1.2+max(f,0.)*.12))*smoothstep(0.,5.,f)*exp(-max(f,0.)*.10)*1.5:exp(-(x*x*1.5+(f-1.)*(f-1.)*.6)/3.)*.28);}}}
+`;
+const gMat=mat(`attribute vec4 q;varying vec4 vQ;varying vec3 vP,vN;void main(){vQ=q;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normal;gl_Position=projectionMatrix*viewMatrix*w;}`,LIT+`
 varying vec4 vQ;varying vec3 vP,vN;
 void main(){float tn=step(.5,vQ.z),lp=vQ.w;vec3 n=normalize(vN),d=normalize(vP);float x=vQ.x,s=vQ.y,ax=abs(x);vec3 c;vec3 e=vec3(0);
  if(ax<5.25){float w=fwidth(x)+.004;float g=vn(vec2(x*9.,s*9.))*.5+vn(vec2(x*2.,s*.7))*.5;c=vec3(.052,.052,.058)*(.65+.6*g);c*=1.-.2*(exp(-pow((ax-.55)*2.6,2.))+exp(-pow((ax-2.05)*2.6,2.))+exp(-pow((ax-3.1)*2.6,2.))+exp(-pow((ax-4.6)*2.6,2.)));
   float worn=.55+.45*vn(vec2(x*5.,s*1.7));float m=smoothstep(.05+w,.05,abs(ax-.13));m=max(m,smoothstep(.06+w,.06,abs(ax-2.58))*smoothstep(.42,.40,fract(s/10.)));m=max(m,smoothstep(.065+w,.065,abs(ax-5.02)));c=mix(c,vec3(.6,.57,.5),m*worn);
   float wet=uWet*(.45+.55*smoothstep(.35,.62,vn(vec2(x*.7,s*.13))));vec3 rn=normalize(n+vec3(vn(vP.xz*0.+vec2(x*3.,s*.8)+uTime*.3)-.5,0.,vn(vec2(x*3.+9.,s*.8))-.5)*.05);
   vec3 r=reflect(d,rn);float F=.03+.97*pow(1.-max(dot(-d,rn),0.),5.);c*=1.-.45*wet;e+=fogc(r)*F*(wet*.9+.06);
-  float ds=mod(s+20.,40.)-20.;e+=uLampC*uLamp*lp*wet*.5*exp(-ds*ds/170.)*(exp(-pow((ax-3.9)*1.7,2.)));
+  float ds=mod(s+20.,40.)-20.;vec3 df=vec3(0),sp=vec3(0);lights(vP,normalize(r),s,wet,df,sp);e+=sp*(.10+.90*wet)*(.35+.65*F*3.)*(.55+.9*g)+c*df*3.;
  }else if(tn>.5){float seam=smoothstep(.02,.05,abs(fract(s/4.)-.5)),up=smoothstep(7.,8.,ax);c=vec3(.2,.19,.18)*(.6+.4*vn(vec2(s*.6,x*2.)))*(.8+.2*seam);if(ax<6.4)c*=.5;
   // the lighting scheme changes from one stretch of tunnel to the next
   float sec=floor(s/200.),h=h21(vec2(sec,3.)),d=h<.3?12.:h<.5?24.:8.,id=floor(s/d);vec3 k1=mix(uAcc,uAcc2,step(.5,h21(vec2(id,sec))));float gl=abs(mod(s,d)-d*.5);
@@ -178,8 +185,8 @@ const seaMat=mat(`varying vec3 vP;void main(){vec4 w=modelMatrix*vec4(position,1
 void main(){vec2 p=vP.xz+uOff;float l=length(vP);vec3 d=vP/l;float k=1./(1.+l*.012);vec2 g=vec2(vn(p*.55+uTime*.5)-vn(p*.55+vec2(1.7,0)+uTime*.5),vn(p*.5-uTime*.4)-vn(p*.5+vec2(0,1.7)-uTime*.4))+.6*vec2(vn(p*1.7-uTime)-.5,vn(p*1.6+uTime+5.)-.5);
  vec3 n=normalize(vec3(g.x*.32*k,1.,g.y*.32*k));vec3 r=reflect(d,n);r.y=abs(r.y);float F=.04+.96*pow(1.-max(dot(-d,n),0.),5.);vec3 c=mix(uA*.16+uB*.05,skyc(r),F);float sp=max(dot(r,uSunD),0.);c+=uSunC*(pow(sp,220.)*3.+pow(sp,30.)*.35);
  gl_FragColor=vec4(fogged(c,vP),length(vP));}`);
-const ptMat=mat(`attribute vec4 aC;uniform float uPx;varying vec4 vC;varying vec3 vP;void main(){vC=aC;vP=position;vec4 p=projectionMatrix*viewMatrix*vec4(position,1.);gl_Position=p;gl_PointSize=clamp(uPx*aC.a/p.w,1.5,uPx*.12);}`,`varying vec4 vC;varying vec3 vP;
-void main(){float r=length(gl_PointCoord-.5)*2.;float a=smoothstep(.34,.2,r)*2.4+pow(max(1.-r,0.),2.6)*.55;float f=exp(-pow(length(vP)*uFog*.62,1.5));gl_FragColor=vec4(vC.rgb*a*f,1.);}`,{blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,depthWrite:false,transparent:true});
+const ptMat=mat(`attribute vec4 aC;uniform float uPx;varying vec4 vC;varying vec3 vP;varying float vZ;void main(){vC=aC;vP=position;vec4 p=projectionMatrix*viewMatrix*vec4(position,1.);gl_Position=p;gl_PointSize=clamp(uPx*aC.a/p.w,3.,uPx*.34);vZ=gl_PointSize;}`,`varying vec4 vC;varying vec3 vP;varying float vZ;
+void main(){float r=length(gl_PointCoord-.5)*2.;float w=max(.075,1.5/vZ);float a=exp(-r*r/(w*w))*5.+pow(max(1.-r,0.),3.)*(.10+.55/(1.+r*r*70.));float f=exp(-pow(length(vP)*uFog*.62,1.5));gl_FragColor=vec4(mix(vC.rgb,vec3(dot(vC.rgb,vec3(.4))),exp(-r*r/(w*w))*.35)*a*f,1.);}`,{blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,depthWrite:false,transparent:true});
 
 /* ---- geometry helpers ---- */
 function merge(list){const P=[],N=[],K=[],UV=[],I=[],seen=new Map();let leaf=null;for(const[g0,col,mode=0]of list){const g=g0.index?g0.toNonIndexed():g0,c=C(col),p=g.attributes.position.array,nn=g.attributes.normal.array,uu=g.attributes.uv?.array,cc=g.attributes.tone?.array,n=g.attributes.position.count;if(mode===3&&!leaf)leaf=[I.length,n/6];
@@ -482,8 +489,11 @@ function frame(dt,real=dt){t+=dt;
  lookS=lerp(lookS,clamp(kap(car.s+7+car.v*.9)*7,-.5,.5),1-exp(-dt*2.6));const look=lookS*(1-.6*min(1,abs(car.beta)/.2));cam.rotation.set(Math.atan(sl)+pit*.6+sh-.052,-h-look*.8-.03,roll*.6+sh*.4,'YXZ');cam.position.set(0,sh*.8,0);
  // lights
  let n=0;const P=pg.attributes.position,A=pg.attributes.aC,pt3=(s,l,y,c,k,z)=>{if(n>=MP)return;const w=pt(max(s,i0*ST));P.setXYZ(n,w[0]+cos(w[3])*l-ox,w[1]+y-oy,w[2]+sin(w[3])*l-oz);A.setXYZW(n,c.r*k,c.g*k,c.b*k,z);n++};
- for(const c of chunks)if(c.z.lamp)for(const sd of c.lampSides)pt3(c.c*CL,sd*4.55,6.36,U.uLampC.value,1.1,2.6);
- const W_=C('#fff0d8'),R_=C('#ff1a10');for(const m of fleet)m.count=0;tr.forEach((o,i)=>{const w=pt(max(o.s,i0*ST)),l=o.x;_e.set(0,-w[3]+(o.d>0?0:PI),0);_q.setFromEuler(_e);_m.compose(_p.set(w[0]+cos(w[3])*l-ox,w[1]-oy,w[2]+sin(w[3])*l-oz),_q,_s.set(1,1,1));const F_=fleet[o.ty],n_=F_.count++;F_.setMatrixAt(n_,_m);F_.setColorAt(n_,_c.set(o.col));F_.geometry.attributes.aI.setXYZW(n_,l,o.s%16000,4,1);if(o.s-car.s>560)return;const g=o.s-car.s;if(g>2)for(const d of[-.62,.62])o.d>0?pt3(o.s-2.2,l+d,.72,R_,.9*(.35+.65*env.night),.8):pt3(o.s-2.2,l+d,.66,W_,2.2*(.3+.7*env.night),1.7)});
+ /* the lights nearest to us also fall on the road */
+ const LL=[],lamp_=(s,l,y,k,c,m)=>{const g=s-car.s;if(g>(k?1:-4)&&g<(k?170:210))LL.push([g*(k?.8:1),s,l,y,k,c,m])};
+ for(const c of chunks)if(c.z.lamp)for(const sd of c.lampSides){pt3(c.c*CL,sd*4.55,6.36,U.uLampC.value,1.5,6.5);lamp_(c.c*CL,sd*4.55,6.36,0,U.uLampC.value,.85)}
+ const W_=C('#fff0d8'),R_=C('#ff1a10');for(const m of fleet)m.count=0;tr.forEach((o,i)=>{const w=pt(max(o.s,i0*ST)),l=o.x;_e.set(0,-w[3]+(o.d>0?0:PI),0);_q.setFromEuler(_e);_m.compose(_p.set(w[0]+cos(w[3])*l-ox,w[1]-oy,w[2]+sin(w[3])*l-oz),_q,_s.set(1,1,1));const F_=fleet[o.ty],n_=F_.count++;F_.setMatrixAt(n_,_m);F_.setColorAt(n_,_c.set(o.col));F_.geometry.attributes.aI.setXYZW(n_,l,o.s%16000,4,1);if(o.s-car.s>560)return;const g=o.s-car.s;if(g>2)for(const d of[-.62,.62])o.d>0?pt3(o.s-2.25,l+d,.78,R_,.55*(.3+.7*ss(3,20,g)),1.7):pt3(o.s-2.3,l+d,.66,W_,1.15*(.12+.88*ss(4,30,g)),3.4);if(g>3)lamp_(o.s-2.3,l,.7,o.d>0?2:1,o.d>0?R_:W_,o.d>0?1.1:1.9*(.35+.65*ss(4,26,g)))});
+ {LL.sort((a,b)=>a[0]-b[0]);const m=min(NL_,LL.length);U.uLn.value=m;for(let i=0;i<m;i++){const[,s,l,y,k,c,q]=LL[i],w=pt(max(s,i0*ST));U.uLp.value[i].set(w[0]+cos(w[3])*l-ox,w[1]+y-oy,w[2]+sin(w[3])*l-oz,k);U.uLq.value[i].set(c.r*q,c.g*q,c.b*q,((s%16000)+16000)%16000)}}
  for(const m of fleet){m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true;m.geometry.attributes.aI.needsUpdate=true}pg.setDrawRange(0,n);P.needsUpdate=A.needsUpdate=true;
  GU.spd.value=lerp(GU.spd.value,calm?0:clamp(car.v/22,0,1.7),.1);if(!calm){const f=fov0+7*ss(22,58,car.v);if(abs(f-cam.fov)>.02){cam.fov=f;cam.updateProjectionMatrix()}}{const f=_p.set(sin(h)*200,0,-cos(h)*200).project(cam);GU.vp.value.set(f.x*.5+.5,f.y*.5+.5)}
  {const g=GU;g.kmh.value=car.v*3.6;g.steer.value=car.st*5;g.on.value=lerp(g.on.value,power>.5?1:.12,.06);g.shk.value.set(-roll*.25+sh*.25,-sh*.55-pit*.3);const dl=((car.s+20)%CL+CL)%CL-20;g.lampX.value=chunks[1]?.z.lamp&&!chunks[1].z.t?-dl*.16:9;g.acc.value.copy(U.uAcc.value).multiplyScalar(1.9);g.lampC.value.copy(U.uLampC.value)}
