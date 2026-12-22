@@ -355,6 +355,8 @@ function display(){const c=lcd.c;if(!c)return;const g=c.getContext('2d'),W=c.wid
 const cs={t:0,s:0,x:0,roadY:0,body:0,angle:0,gear:1,fromGear:1,nextGear:1,shift:-1,speed:0,rpm:900,roadPitch:0,bodyPitch:0,roadRoll:0,bodyRoll:0,hbLift:0,hbReach:0,leftHold:null,leftGrip:.025,gripMotion:0,yawRate:0,yawAcc:0,ax:0,az:0,wait:0,lean:0,leanV:0,sorted:[{x:0,y:3,z:0,w:-1,c:C('#fff')},{x:0,y:3,z:0,w:-1,c:C('#fff')}]};
 const TOP=[0,14.5,25,37,50,68];let mirN=0,hOld=null,vOld=0;const Bq=new T.Quaternion(),Cq=new T.Quaternion(),eye=new V3(),Lp=new V3();
 let crt=null;
+// the cabin is drawn first; where it hides the street, the street is not drawn at all (a margin is kept for the blur)
+const hideM=new T.RawShaderMaterial({glslVersion:T.GLSL3,uniforms:{cabT:GU.cabT},depthFunc:T.AlwaysDepth,depthWrite:true,colorWrite:false,vertexShader:'in vec3 position;out vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,-1.,1.);}',fragmentShader:`precision highp float;uniform sampler2D cabT;in vec2 v;out vec4 o;void main(){float a=1.;for(int i=0;i<8;i++){float t=float(i)*.7854;a=min(a,texture(cabT,clamp(v+vec2(cos(t)*.016,sin(t)*.026),.001,.999)).a);}if(a*texture(cabT,v).a<.996)discard;o=vec4(0);}`});
 const glassM=new T.RawShaderMaterial({glslVersion:T.GLSL3,uniforms:GU,depthTest:false,depthWrite:false,vertexShader:'in vec3 position;void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;uniform sampler2D t;uniform vec2 R;uniform float T,rain,veil,ex,spd;uniform vec2 vp,shk;uniform float kmh,lampX,on,steer;uniform vec3 acc,lampC;uniform sampler2D cabT;uniform mat3 cr;uniform vec3 ce;uniform float tn;uniform int taps;
 #define WP 1.2895
 #define WS (WP*.5)
@@ -385,7 +387,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R;float as=R.x/R.y;vec2 u=vec2(uv.x*as,uv.y)
  vec4 b=bead(u,15.,.62*dk,1.,age,sd),b2=bead(u+2.7,31.,.80*dk,2.,age,sd),b3=bead(u+5.1,64.,.85*dk,3.,age,sd),b4=bead(u+8.3,118.,.8*dk,4.,age,sd);if(b2.z>b.z)b=b2;if(b3.z>b.z)b=b3;if(b4.z>b.z)b=b4;vec2 bn=b.xy;float bm=b.z;if(rn.z>bm){bn=rn.xy*90.;bm=rn.z;}
  if(bm>.01){float e=dot(bn,bn);vec3 in_=textureLod(t,clamp(uv-bn*vec2(.17/as,.2),.01,.99),3.).rgb;in_=in_*1.15+glow*.35;in_*=mix(1.,.16,smoothstep(.35,1.,e));in_+=glow*1.7*smoothstep(.34,.0,length(bn-vec2(-.32,.42)));in_*=.6+.55*smoothstep(-.9,.6,-bn.y);c=mix(c,in_,bm*.95);}
  vec3 bl=textureLod(t,uv,2.5).rgb*.2+textureLod(t,uv,4.).rgb*.3+textureLod(t,uv,5.5).rgb*.3;c+=max(bl-.03,0.)*1.05;}c=c*(1.-cb_.a)+cb_.rgb;c=mix(c,vc,veil);c*=ex;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);vec2 q=uv-.5;c*=1.-smoothstep(.16,.75,dot(q,q)*1.6)*.7;c=pow(clamp(c,0.,1.),vec3(1./2.2));c+=(h1(dot(gl_FragCoord.xy,vec2(.0131,.371))+fract(T))-.5)*.030;o=vec4(c,1.);}`});
-const fs=new T.Scene();{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));const m=new T.Mesh(g,glassM);m.frustumCulled=false;fs.add(m)}const fcam=new T.Camera();
+const fs=new T.Scene();{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));const m=new T.Mesh(g,glassM);m.frustumCulled=false;fs.add(m)}const fcam=new T.Camera();const hs=new T.Scene();{const m=new T.Mesh(fs.children[0].geometry,hideM);m.frustumCulled=false;hs.add(m)}
 
 /* ---- state ---- */
 const cam=new T.PerspectiveCamera(60,1,.1,1600);
@@ -403,7 +405,7 @@ let mixW='';function journey(s){let p=zones[0].e,q=p,w=0;for(let i=1;i<zones.len
 function apply(e){env={k:e.k,v:e.v};U.uNight.value=1;U.uLamp.value=1;U.uHead.value=1.15;GU.ex.value=1.15;mixW='';
  while(chunks.length<NC)chunks.push(new Chunk());mode=0;ot=null;held=0;lane=1;car.x=1.3;car.vx=car.beta=car.bv=0;car.v=min(car.v,e.v*.8);firstC=floor(car.s/CL)-1;newTrip(firstC,e);journey(car.s);i0=(firstC-3)*CL/ST;tab=[[0,0]];chunks.forEach((c,i)=>c.build(firstC+i));{let a=car.s+60,b=car.s+50;for(const o of tr)o.d>0?(spawn(o,a),a+=30+random()*90):(spawn(o,b),b+=25+Math.pow(random(),2)*230)};}
 let sized='';function size(){const w=innerWidth,h=innerHeight,p=min(scale,Math.sqrt(2.3e6/(w*h)));if(sized===(sized=w+' '+h+' '+p))return;R.setPixelRatio(p);R.setSize(w,h,false);const W=max(2,floor(w*p)),H=max(2,floor(h*p));rt?.dispose();rt=new T.WebGLRenderTarget(W,H,{type:T.HalfFloatType,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,samples:0});GU.t.value=rt.texture;GU.R.value.set(W,H);
- const as=w/h,f=as>=1.78?2*Math.atan(.543*min(1,1.95/as))*180/PI:2*Math.atan(max(.543,.42/as))*180/PI;cam.aspect=as;cam.fov=fov0=f;cam.updateProjectionMatrix();ccam.aspect=as;ccam.fov=f;ccam.updateProjectionMatrix();crt?.dispose();crt=new T.WebGLRenderTarget(W,H,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false,samples:4});GU.cabT.value=crt.texture;U.uPx.value=H/(2*Math.tan(f*PI/360))}
+ const as=w/h,f=as>=1.78?2*Math.atan(.543*min(1,1.95/as))*180/PI:2*Math.atan(max(.543,.42/as))*180/PI;cam.aspect=as;cam.fov=fov0=f;cam.updateProjectionMatrix();ccam.aspect=as;ccam.fov=f;ccam.updateProjectionMatrix();crt?.dispose();crt=new T.WebGLRenderTarget(W,H,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false,samples:Q.lvl>0?2:4});GU.cabT.value=crt.texture;U.uPx.value=H/(2*Math.tan(f*PI/360))}
 /* ---- the driver. Two lanes each way. Pace 0 is a calm cruise, 1 is reckless: later braking, tighter gaps, quicker lane changes,
    longer slides, and at the top end a dash down the oncoming side when both lanes are blocked.
    The line across the road is steered directly, so whatever the pace the car stays on the tarmac and out of other cars ---- */
@@ -484,9 +486,11 @@ function frame(dt,real=dt){t+=dt;
  for(const m of fleet){m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true;m.geometry.attributes.aI.needsUpdate=true}pg.setDrawRange(0,n);P.needsUpdate=A.needsUpdate=true;
  GU.spd.value=lerp(GU.spd.value,calm?0:clamp(car.v/22,0,1.7),.1);if(!calm){const f=fov0+6*ss(22,58,car.v);if(abs(f-cam.fov)>.02){cam.fov=ccam.fov=f;cam.updateProjectionMatrix();ccam.updateProjectionMatrix()}}{const f=_p.set(sin(h)*200,0,-cos(h)*200).project(cam);GU.vp.value.set(f.x*.5+.5,f.y*.5+.5)}
  {const g=GU;g.kmh.value=car.v*3.6;g.steer.value=car.st*5;g.on.value=lerp(g.on.value,power>.5?1:.12,.06);g.shk.value.set(-roll*.25+sh*.25,-sh*.55-pit*.3);const dl=((car.s+20)%CL+CL)%CL-20;g.lampX.value=chunks[1]?.z.lamp&&!chunks[1].z.t?-dl*.16:9;g.acc.value.copy(U.uAcc.value).multiplyScalar(1.9);g.lampC.value.copy(U.uLampC.value)}
- const tq=gpuIn();R.setRenderTarget(rt);R.clear();R.render(world,cam);GU.cr.value.setFromMatrix4(ccam.matrixWorld);GU.ce.value.copy(ccam.position);GU.tn.value=Math.tan(ccam.fov*PI/360);
- CAB.wipe((1-cos(wclk/WP*2*PI))/2);cabLight(LL,ox,oy,oz);R.setClearColor(0,0);CAB.update(cs,++mirN%2?'lite':null);CAB.update.step(cs,min(dt,.05));
- R.setRenderTarget(crt);R.setClearColor(0,0);R.clear();R.render(cab,ccam);R.setRenderTarget(null);R.clear();R.render(fs,fcam);if(tq)GL.endQuery(TX.TIME_ELAPSED_EXT);
+ const tq=gpuIn();GU.cr.value.setFromMatrix4(ccam.matrixWorld);GU.ce.value.copy(ccam.position);GU.tn.value=Math.tan(ccam.fov*PI/360);
+ CAB.wipe((1-cos(wclk/WP*2*PI))/2);cabLight(LL,ox,oy,oz);R.setClearColor(0,0);mirN++;const lazy=Q.lvl>0;CAB.update(cs,mirN%(lazy?4:2)?null:'lite');CAB.update.step(cs,min(dt,.05));
+ {const S=CAB.update.parts.lampsInside;for(let i=0;i<2;i++){const s=S[i].shadow;s.autoUpdate=false;s.needsUpdate=mirN<4||mirN%(lazy?4:2)===(lazy?i*2+1:i)}}
+ R.setRenderTarget(crt);R.setClearColor(0,0);R.clear();R.render(cab,ccam);
+ R.setRenderTarget(rt);R.clear();R.render(hs,fcam);R.render(world,cam);R.setRenderTarget(null);R.clear();R.render(fs,fcam);if(tq)GL.endQuery(TX.TIME_ELAPSED_EXT);
 }
 // steering, gears, revs and the driver's head, all from how the car really moves
 function ride(dt,h,sl){const S=cs,v=car.v,k=kap(car.s+v*.12),b=car.beta;S.t=t;S.speed=v;S.body=h;S.roadPitch=Math.atan(sl);S.bodyPitch=pit;S.bodyRoll=roll;const e=(x,y,r)=>lerp(x,y,1-exp(-dt*r));
@@ -505,8 +509,8 @@ function cabLight(LL,ox,oy,oz){const z=zoneAt(floor(car.s/CL)),tun=z.t,step=tun?
  sky_.color.copy(U.uB.value).lerp(U.uA.value,.4);sky_.groundColor.copy(U.uGround.value).multiplyScalar(.2);sky_.intensity=1.7}
 /* quality: the aim is the full frame rate of the screen (or of the cap below). Judged on the mean frame time with the slowest tenth left out,
    so a hitch does not count. Resolution goes first, because that is what buys time on modest graphics; cuts that buy nothing are taken back */
-let last=0,ok=true;const STEPS=[[52,1],[52,.85],[52,.72],[36,.72],[36,.61],[24,.61],[24,.5]],scale0=scale,Q={f:[],t:[],up:0,lvl:0,ref:null,floor:0};
-const setQ=l=>{Q.lvl=l;Q.t=[];GU.taps.value=STEPS[l][0];scale=scale0*STEPS[l][1];size()};
+let last=0,ok=true;const STEPS=[[52,1],[44,1],[44,.85],[44,.72],[36,.72],[36,.61],[24,.61],[24,.5]],scale0=scale,Q={f:[],t:[],up:0,lvl:0,ref:null,floor:0};
+const setQ=l=>{Q.lvl=l;sized='';Q.t=[];GU.taps.value=STEPS[l][0];scale=scale0*STEPS[l][1];size()};
 /* The graphics card's own time per frame, where the browser tells it. A busy computer or a covered window makes frames late too,
    but then a softer picture would buy nothing, so quality is only cut when the card itself is the slow part, and comes back when it has room */
 const GL=R.getContext(),TX=GL.getExtension('EXT_disjoint_timer_query_webgl2');let tQ=null,tN=0;
