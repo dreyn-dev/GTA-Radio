@@ -327,7 +327,7 @@ const sea=new T.Mesh(new T.PlaneGeometry(2400,2400).rotateX(-PI/2),seaMat);sea.f
 const MP=70,pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(new Float32Array(MP*3),3));pg.setAttribute('aC',new T.BufferAttribute(new Float32Array(MP*4),4));const pts=new T.Points(pg,ptMat);pts.frustumCulled=false;pts.renderOrder=5;world.add(pts);
 const NT=17,mkT=g0=>{const g=g0.clone();g.setAttribute('aI',new T.InstancedBufferAttribute(new Float32Array(NT*4),4));const m=new T.InstancedMesh(g,pMat,NT);m.setColorAt(0,C('#fff'));m.frustumCulled=false;world.add(m);return m},fleet=[mkT(G.coupe),mkT(G.sedan),mkT(G.suv),mkT(G.van)];
 const tr=[];for(let i=0;i<NT;i++)tr.push({s:0,x:0,d:i<9?1:-1,v:0,ty:0,col:PAINT[i%PAINT.length],k:1});
-const spawn=(o,s)=>{o.x=o.d>0?(random()<.36?1.3:3.85):(random()<.55?-1.3:-3.85);for(let n=0;n<12;n++){let ok=true;for(const q of tr)if(q!==o&&q.x===o.x&&abs(q.s-s)<26){s=q.s+26+random()*30;ok=false}if(ok)break}o.s=s;o.b=1;o.pg=1;o.k=o.d<0?.62+.42*random():o.x<2?.62+.26*random():.4+.26*random();{const q=random();o.ty=q<.32?0:q<.62?1:q<.86?2:3}o.col=o.ty===3?['#d9d5ca','#3f6a8a','#b5512f'][floor(random()*3)]:PAINT[floor(random()*PAINT.length)];o.v=env.v*o.k};
+const spawn=(o,s)=>{o.x=o.d>0?(random()<.24?1.3:3.85):(random()<.55?-1.3:-3.85);for(let n=0;n<12;n++){let ok=true;for(const q of tr)if(q!==o&&q.x===o.x&&abs(q.s-s)<26){s=q.s+26+random()*30;ok=false}if(ok)break}o.s=s;o.b=1;o.pg=1;o.k=o.d<0?.62+.42*random():o.x<2?.62+.26*random():.4+.26*random();{const q=random();o.ty=q<.32?0:q<.62?1:q<.86?2:3}o.col=o.ty===3?['#d9d5ca','#3f6a8a','#b5512f'][floor(random()*3)]:PAINT[floor(random()*PAINT.length)];o.v=env.v*o.k};
 
 /* ---- windshield pass: rain, wipers, bloom, grade ---- */
 let rt=null;const GU={t:{value:null},R:{value:new T.Vector2()},T:{value:0},rain:{value:0},veil:{value:1},vc:{value:C('#000')},ex:{value:1},spd:{value:0},vp:{value:new T.Vector2(.5,.5)},shk:{value:new T.Vector2()},kmh:{value:0},lampX:{value:9},on:{value:0},steer:{value:0},acc:{value:C('#ff8a5c')},lampC:{value:C('#ffb060')},cabT:{value:null},cr:{value:new T.Matrix3()},tn:{value:.3},taps:{value:52},W:{value:0},fall:{value:1},wetK:{value:1}};
@@ -420,8 +420,8 @@ let sized='';function size(){const w=innerWidth,h=innerHeight,p=min(scale,Math.s
 const LEN=5.3,WID=2.0,LANES=[3.85,1.3],LOOK=[0,7,14,22,32,44,60,80,105,135];let pace=.6,lane=1,mode=0,ot=null,ST_=null,held=0,lct=9;
 const spdOf=o=>o.v*(o.c??1)*(o.b??1);
 function physics(dt){need(car.s+950);const A=calm?0:power>.5?pace:pace*.25,k=kap(car.s),v=car.v;lct+=dt;
- const cruise=min(62,env.v*(calm?.3:power>.5?1:.45)*(.85+1.5*A)),alat=lerp(2.8,7.5,A),brk=lerp(2.4,6.5,A),mrg=lerp(8,4.5,A);
- let tv=cruise*(.94+.12*spl(car.s/260,8)),road=1e9,hard=false;for(const q of LOOK){const w=abs(kap(car.s+q));if(w>.003)road=min(road,Math.sqrt(alat/w+2*brk*q))}tv=min(tv,road);
+ const cruise=min(62,env.v*(calm?.3:power>.5?1:.45)*(.9+2.45*A)),alat=lerp(2.8,10,A),brk=lerp(2.4,6.5,A),mrg=lerp(8,4.5,A);
+ let tv=cruise*(.94+.12*spl(car.s/260,8)),road=1e9,hard=false;for(const q of LOOK){const w=abs(kap(car.s+q));if(w>.003)road=min(road,Math.sqrt(alat*(1-.3*ss(.03,.06,w))/w+2*brk*1.25*q))}tv=min(tv,road);
  const vp=min(road,cruise*1.08+2,62);
  const ahead=x0=>{let g=1e9,w=null;for(const o of tr)if(o.x===x0){const e=o.s-car.s;if(e>0&&e<g){g=e;w=o}}return[g,w]};
  // room to move into a lane: nobody alongside, nobody we would run into, nobody about to run into us
@@ -429,7 +429,7 @@ function physics(dt){need(car.s+950);const A=calm?0:power>.5?pace:pace*.25,k=kap
  const last=o=>{let t=o,more=true;while(more){more=false;for(const q of tr)if(q.d>0&&q!==t&&q.s>t.s&&q.s-t.s<2*LEN+mrg+6){t=q;more=true}}return t};
  const meet=()=>{let m=1e9;for(const o of tr)if(o.x===-1.3){const g=o.s-car.s;if(g>(mode?0:-LEN-1))m=min(m,max(0,g-LEN)/(max(v,vp*.8)+spdOf(o)))}return m};
  if(mode===0){const cx=LANES[lane],ox=LANES[1-lane],[lg,lead]=ahead(cx),[og]=ahead(ox);
-  if(lead&&!calm&&spdOf(lead)<tv-lerp(2.5,1,A)&&lg<12+max(0,v-spdOf(lead))*lerp(3,1.6,A)+v*.3){held+=dt;
+  if(lead&&!calm&&spdOf(lead)<tv-lerp(2.5,1,A)&&lg<12+max(0,v-spdOf(lead))*lerp(3,2.6,A)+v*.4){held+=dt;
    if(held>=lerp(7,0,min(1,A*6))&&lct>lerp(2.4,.45,A)&&og>lg+lerp(26,7,A)&&room(ox)){lane=1-lane;lct=0;held=0}
    else if(A>.5&&lane===1&&held>lerp(3.2,.7,(A-.5)/.5)){ // both lanes shut: the wrong side of the road, if the gap is there
     const tg=last(lead),tp=(tg.s+LEN+mrg-car.s)/max((v+vp)/2-spdOf(tg),2.5)+.3;let bend=0;for(let q=0;q<vp*tp+12;q+=12)bend=max(bend,abs(kap(car.s+q)));
@@ -441,7 +441,7 @@ function physics(dt){need(car.s+950);const A=calm?0:power>.5?pace:pace*.25,k=kap
  // never closer than this to anything in our path, in the lane we are in or the one we are moving to
  const xt0=mode?-1.3:LANES[lane];
  for(const o of tr){const g=o.s-car.s;if(g<=0||(abs(o.x-car.x)>WID+.15&&o.x!==xt0))continue;
-  if(o.d>0){const e=g-LEN-lerp(4,2.6,A),lim=spdOf(o)+(e>0?Math.sqrt(2*lerp(1.1,2,A)*e):e*3);if(lim<tv){tv=max(0,lim);if(lim<v-1||g<LEN+1.6)hard=true}}
+  if(o.d>0){const e=g-LEN-lerp(4,2.6,A),lim=spdOf(o)+(e>0?Math.sqrt(2*lerp(1.1,5.5,A)*e):e*3);if(lim<tv){tv=max(0,lim);if(lim<v-1||g<LEN+1.6)hard=true}}
   else{const lim=Math.sqrt(2*8*max(0,g-LEN-5))-spdOf(o);if(lim<tv){tv=max(0,lim);hard=true}}}
  // traffic has eyes too: oncoming cars brake for us, nobody runs into our tail
  for(const o of tr){const g=o.s-car.s;let b=1;if(o.pg>0&&g<=0&&o.d>0&&ST_)ST_.passed++;o.pg=g;
@@ -449,13 +449,13 @@ function physics(dt){need(car.s+950);const A=calm?0:power>.5?pace:pace*.25,k=kap
   else if((abs(o.x-car.x)<WID+.3||o.x===xt0)&&g<0&&g>-LEN-4-o.v*.4-o.v*o.v/13)b=max(0,(v-2)/max(1,o.v*(o.c??1)));
   let ld=1e9,lq=null,far=car.s+420;for(const q of tr)if(q!==o&&q.d===o.d){if(q.x===o.x&&(q.s-o.s)*o.d>0&&abs(q.s-o.s)<ld){ld=abs(q.s-o.s);lq=q}far=max(far,q.s)}if(lq)b=min(b,(ld>LEN+3?spdOf(lq)+Math.sqrt(6*(ld-LEN-3)):spdOf(lq)*.7)/max(1,o.v*(o.c??1)));
   o.b=b<(o.b??1)?max(b,(o.b??1)-dt*8/max(4,o.v)):min(b,(o.b??1)+dt*.45);
-  const cw=max(abs(kap(o.s+o.d*4)),abs(kap(o.s+o.d*14)),abs(kap(o.s+o.d*30)),abs(kap(o.s+o.d*48)));o.c=lerp(o.c??1,cw>.03?min(1,6.5/max(1,o.v)):1,1-exp(-dt*.9));o.s+=o.d*spdOf(o)*(calm?.35:1)*dt;
+  const cw=max(abs(kap(o.s+o.d*4)),abs(kap(o.s+o.d*14)),abs(kap(o.s+o.d*30)),abs(kap(o.s+o.d*48)));o.c=lerp(o.c??1,cw>.03?min(1,6.5/max(1,o.v)):1,1-exp(-dt*.9));o.s+=o.d*spdOf(o)*(calm?.35:1)*dt;if(o.d>0&&g<=-LEN&&o.s>car.s-LEN&&abs(o.x-car.x)<WID+.05)o.s=car.s-LEN;
   if(o.d>0){const push=abs(car.x-o.x)<1&&g>0&&g<32&&held>1.2?1.15:o.k;o.v=lerp(o.v,env.v*(ld<18?.4:push),dt*(push>o.k?1.2:.5));if(g<-70||g>900)spawn(o,car.s+300+random()*420)}
   else if(g<-50)spawn(o,far+(random()<.55?26+random()*45:240+random()*560))}
  // speed
- acc=clamp((tv-v)*(tv<v?4:lerp(.9,1.7,A)),hard?-12:-lerp(5,9.5,A),lerp(2.6,6.2,A)*(1-v/72));car.v=clamp(v+acc*dt,0,62);
+ acc=clamp((tv-v)*(tv<v?4:lerp(.9,1.7,A)),hard?-12:-lerp(5,9.5,A),lerp(2.6,11,A)*(1-v/80));car.v=clamp(v+acc*dt,0,62);for(const o of tr){const g=o.s-car.s;if(o.d>0&&g>0&&g<LEN+1.1&&abs(o.x-car.x)<WID+.1)car.v=min(car.v,max(0,spdOf(o)*(g<LEN+.6?.8:1)))} // bumper to bumper is as close as it gets
  // the slide: in a tight corner taken at the limit the tail steps out, then is caught on the way out
- const ay=v*v*k,bmax=.36*Math.pow(clamp((A-.2)/.8,0,1),.8),tight=clamp((abs(k)-.012)/.02,0,1),bt=sign(k)*bmax*tight*clamp((abs(ay)/alat-.55)/.3,0,1);
+ const ay=v*v*k,bmax=.4*Math.pow(clamp((A-.15)/.85,0,1),.65),tight=clamp((abs(k)-.0035)/.009,0,1),bt=sign(k)*bmax*tight*clamp((abs(ay)/alat-.42)/.35,0,1);
  car.bv+=((bt-car.beta)*30-car.bv*6.2)*dt;car.beta+=car.bv*dt;car.v=max(0,car.v-abs(car.beta)*3.2*dt);
  // across the road
  const xt=xt0-sign(k)*min(1,abs(car.beta)/.3)*.3+.07*spl(car.s/90,11),om=lerp(1.6,3.4,A),ax=clamp(om*om*(xt-car.x)-2*om*car.vx,-lerp(2.6,8,A),lerp(2.6,8,A));
