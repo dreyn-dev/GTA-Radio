@@ -588,12 +588,12 @@ const Amb=(()=>{const K=['rain','car','street'],DEF={rain:55,car:50,street:50},l
  const loop=c=>{const s=ac.createBufferSource(),g=ac.createGain(),t=Math.max(ac.currentTime+.05,c.next),off=c.first?Math.random()*(c.buf.duration*.6):0,len=(c.buf.duration-off)/c.rate;s.buffer=c.buf;s.playbackRate.value=c.rate;s.connect(g).connect(c.f);
   // equal-power crossfade, so the loop point cannot be heard
   const N=24,up=Float32Array.from({length:N},(_,i)=>Math.sin(i/(N-1)*Math.PI/2)),dn=up.slice().reverse();g.gain.setValueAtTime(0,t);g.gain.setValueCurveAtTime(up,t,X);g.gain.setValueCurveAtTime(dn,t+len-X-.05,X);s.start(t,off);s.stop(t+len);c.next=t+len-X-.05;c.first=false;s.onended=()=>g.disconnect()};
- async function start(){if(ch||busy)return;busy=true;try{const got=await Promise.all(K.map(k=>fetch('sounds/'+k+'.mp3').then(r=>{if(!r.ok)throw new Error(k);return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b))));
+ async function start(){if(ch||busy)return;busy=true;try{const got=await Promise.all(K.map(k=>fetch('sounds/'+(k==='rain'?'rain-cabin':k)+'.mp3').then(r=>{if(!r.ok)throw new Error(k);return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b))));
    ch={};K.forEach((k,i)=>{const f=ac.createBiquadFilter(),g=ac.createGain();f.type='lowpass';f.frequency.value=18000;g.gain.value=0;f.connect(g).connect(ac.destination);ch[k]={buf:got[i],f,g,next:0,first:true,rate:1}});
    setInterval(tick,250);tick()}catch(e){console.warn('ambience',e)}busy=false}
  function tick(){if(!ch)return;const p=PLACE[here()]||PLACE.city,t=ac.currentTime,spd=Math.min(1.25,(view?.car?.v??15)/20),live=run||open;
   if(live){clearTimeout(idle);idle=0;if(ac.state==='suspended')ac.resume()}else if(!idle&&ac.state==='running')idle=setTimeout(()=>{if(!run&&!open)ac.suspend()},2500);
-  for(const k of K){const c=ch[k];if(ac.state==='running'&&t>c.next-1)loop(c);let g=live?Math.pow(lv[k]/100,1.6)*1.15*p[k]:0;if(k==='car')g*=.55+.5*spd;c.g.gain.setTargetAtTime(g,t,live?.7:.35);if(k==='street')c.f.frequency.setTargetAtTime(p.lp,t,.5);if(k==='rain')c.f.frequency.setTargetAtTime(here()==='tunnel'?1200:18000,t,.5)}}
+  for(const k of K){const c=ch[k];if(ac.state==='running'&&t>c.next-1)loop(c);let g=live?Math.pow(lv[k]/100,1.6)*1.15*p[k]:0;if(k==='car')g*=.55+.5*spd;c.g.gain.setTargetAtTime(g,t,live?.7:.35);if(k==='street')c.f.frequency.setTargetAtTime(p.lp,t,.5);if(k==='rain')c.f.frequency.setTargetAtTime(here()==='tunnel'?450:18000,t,.5)}}
  return{lv,K,wake(){if(!ac){ac=new(window.AudioContext||webkitAudioContext)()}if(run||open){if(ac.state==='suspended')ac.resume();start()}},
   run(v){run=v;if(ac&&v)this.wake()},open(v){open=v;if(v)this.wake()},set(k,v){lv[k]=v;store.set('amb_'+k,v);tick()},
   probe:()=>ch&&{state:ac.state,g:Object.fromEntries(K.map(k=>[k,+ch[k].g.gain.value.toFixed(3)])),dur:K.map(k=>Math.round(ch[k].buf.duration))}}})();
