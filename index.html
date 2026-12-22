@@ -336,20 +336,20 @@ function load(t){clearTimeout(tuneT);track=t;mark();armed=false;last=dur=0;pause
  if(want){ctl.play();let n=0;const again=()=>{if(!want||!paused)return;if(n++<3){ctl.resume?ctl.resume():ctl.play();kick=setTimeout(again,2000)}else hint('The browser blocked autoplay. Press play in the Spotify player once.')};kick=setTimeout(again,2500)}}
 function tune(i,t){const d=i>=cur?1:-1;i=(i+N)%N;if(i===cur){pos();if(t)load(t);return}
  cur=i;store.set('st',S[cur].n);hint('');draw();view?.go(S[cur].v);Snd.tune(d,want&&ready);if(fallback){track=t||next();mark();frame();return}
- if(ready&&want)ctl.pause();const n=t||next();track=n;mark();clearTimeout(tuneT);clearTimeout(kick);tuneT=setTimeout(()=>load(n),450)}
+ armed=false;if(ready&&want){ctl.hold?.();ctl.pause()}const n=t||next();track=n;mark();clearTimeout(tuneT);clearTimeout(kick);tuneT=setTimeout(()=>load(n),450)}
 function toggle(){if(fallback)return hint('Press play in the Spotify player.');
  if(want){want=false;clearTimeout(kick);if(ready)ctl.pause();Snd.power(0);hint('')}else{want=true;Snd.power(1);if(!ready)hint('Loading the player');else if(armed)ctl.resume?ctl.resume():ctl.togglePlay();else load(track)}ui()}
 function skip(){if(fallback)return hint('Change tracks in the Spotify player.');want=true;Snd.skip();load(next())}
 /* Same small interface as the embed controller, so the radio does not care which one is playing */
-function direct(){const dev={id:null},P={};let pl,uri='',batch=new Set(),busy=0,seq=0,snap=null,endT,remote=false,lastS=null,poll=0;
+function direct(){const dev={id:null},P={};let pl,uri='',batch=new Set(),busy=0,seq=0,snap=null,endT,remote=false,lastS=null,poll=0,sent=0;
  $('embed').innerHTML='<a class="mini" target="_blank" rel="noopener"><img alt=""><span><b></b><small></small></span><svg viewBox="0 0 24 24" role="img" aria-label="Open in Spotify"><path d="M14 4h6v6h-2V7.4l-7.3 7.3-1.4-1.4L16.6 6H14zM5 6h5v2H7v9h9v-3h2v5H5z"/></svg><i></i></a>';
  const el=$('embed').firstChild,show=(n,a,id,img)=>{el.href='https://open.spotify.com/track/'+id;el.querySelector('b').textContent=n;el.querySelector('small').textContent=a;const m=el.querySelector('img');if(img)m.src=img;else m.removeAttribute('src')};
  setInterval(()=>{if(snap)el.querySelector('i').style.transform=`scaleX(${Math.min(1,(snap.p+(snap.on?Date.now()-snap.t:0))/snap.d)})`},500);
  const call=async(n=0)=>{const my=++seq;busy=Date.now();const id=uri.split(':')[2],rest=S[cur].t.filter(t=>t[2]&&t[2]!==id).sort(()=>Math.random()-.5).slice(0,30),uris=[uri,...rest.map(t=>'spotify:track:'+t[2])];batch=new Set(uris.map(u=>u.split(':')[2]));
   let r;try{r=await fetch('https://api.spotify.com/v1/me/player/play?device_id='+dev.id,{method:'PUT',headers:{Authorization:'Bearer '+await Sp.token(n===1),'Content-Type':'application/json'},body:JSON.stringify({uris})})}catch(e){if(!Sp.in)return card('again');return hint('No connection to Spotify. Check the internet and press play again.')}
-  if(my!==seq)return;busy=0;if(r.ok)return hint('');if(n<2&&(r.status===401||r.status===404)){if(r.status===404){if(remote){dev.id=null;store.set('dev','');return choose()}await pl.connect();await new Promise(s=>setTimeout(s,1200))}if(my===seq)return call(n+1);return}
+  if(my!==seq)return;busy=0;sent=Date.now();if(r.ok)return hint('');if(n<2&&(r.status===401||r.status===404)){if(r.status===404){if(remote){dev.id=null;store.set('dev','');return choose()}await pl.connect();await new Promise(s=>setTimeout(s,1200))}if(my===seq)return call(n+1);return}
   want=false;ui();if(r.status===403){let m='';try{m=(await r.json()).error?.message||''}catch(e){}return refused(m)}hint(r.status===429?'Spotify asks to slow down. Try again in a minute.':'Spotify could not start the track. Press play again.')};
- Object.assign(P,{loadUri(u){uri=u;const id=u.split(':')[2],t=S[cur].t.find(t=>t[2]===id);snap=null;if(t)show(t[1],t[0],id)},play(){if(dev.id)call();else if(remote)choose()},pause(){remote?cmd('pause'):pl.pause()},resume(){if(!busy)remote?cmd('play'):pl.resume()},destroy(){clearInterval(poll);pl?.disconnect()}});
+ Object.assign(P,{hold(){busy=Date.now();seq++;clearTimeout(endT)},loadUri(u){uri=u;const id=u.split(':')[2],t=S[cur].t.find(t=>t[2]===id);snap=null;if(t)show(t[1],t[0],id)},play(){if(dev.id)call();else if(remote)choose()},pause(){remote?cmd('pause'):pl.pause()},resume(){if(!busy)remote?cmd('play'):pl.resume()},destroy(){clearInterval(poll);pl?.disconnect()}});
  // Browsers without protected playback: the radio drives the Spotify app instead
  const api3=async(p,o={})=>fetch('https://api.spotify.com/v1/me/player'+p,{...o,headers:{Authorization:'Bearer '+await Sp.token()}});
  const cmd=c=>api3('/'+c+'?device_id='+dev.id,{method:'PUT'}).then(r=>{if(c==='pause'&&r.ok){paused=true;ui()}},()=>hint('No connection to Spotify.'));
@@ -366,7 +366,7 @@ function direct(){const dev={id:null},P={};let pl,uri='',batch=new Set(),busy=0,
   pl.addListener('autoplay_failed',()=>{want=false;ui();hint('The browser held the sound back. Press play once more.')});
   pl.addListener('player_state_changed',s=>{if(!remote)onState(s)});
   pl.connect()};
- const onState=s=>{if(!s||busy)return;lastS=s;const c=s.track_window.current_track;if(!c)return;const id=[c.id,c.linked_from?.id].find(i=>batch.has(i))||(c.id===track[2]?c.id:null),names=c.artists.map(a=>a.name).join(', ');
+ const onState=s=>{if(!s||busy)return;lastS=s;const c=s.track_window.current_track;if(!c)return;const id=[c.id,c.linked_from?.id].find(i=>batch.has(i))||(c.id===track[2]?c.id:null),names=c.artists.map(a=>a.name).join(', ');if(!id&&Date.now()-sent<3000)return;
    if(id&&id!==track[2]){track=S[cur].t.find(t=>t[2]===id)||track;mark()}show(c.name,names,c.id,c.album.images[0]?.url);snap={p:s.position,d:s.duration||1,on:!s.paused,t:Date.now()};clearTimeout(endT);
    if(!s.paused){if(!armed)Snd.lock();armed=true;want=true;paused=false;last=s.position;dur=s.duration;clearTimeout(kick);hint('')}
    else if(armed&&s.position===0&&want)endT=setTimeout(async()=>{const n=remote?lastS:await pl.getCurrentState();if(want&&n?.paused&&n.position===0)load(next())},1500);
