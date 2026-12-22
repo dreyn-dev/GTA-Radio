@@ -306,7 +306,7 @@ const Snd=(()=>{let ac,out,nz,bed=null,on=true;
   async probe(name){const c=new OfflineAudioContext(1,44100*1.2,44100);const save=nz;nz=mkNoise(c);const f={tick:()=>tick(c,c.destination,0),tune:()=>band(c,c.destination,0,1),lock:()=>lockS(c,c.destination,0)}[name];f();nz=save;const d=(await c.startRendering()).getChannelData(0);let p=0,e=0;for(const v of d){p=Math.max(p,Math.abs(v));e+=v*v}return[p,Math.sqrt(e/d.length)]}}})();
 
 /* ---------- Direct Spotify login (Authorization Code with PKCE) and playback in this page ---------- */
-const CLIENT=/*CLIENT*/''/*END*/,REDIR=location.origin+location.pathname.replace(/index\.html$/,'');
+const CLIENT=/*CLIENT*/'47c3b4ab92424af5a1822f418d5d9a0d'/*END*/,REDIR=location.origin+location.pathname.replace(/index\.html$/,'');
 const Sp=(()=>{let tok=null,job=null;try{tok=JSON.parse(store.get('tok'))}catch(e){}
  const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),rand=n=>b64(crypto.getRandomValues(new Uint8Array(n)));
  const save=d=>{tok={a:d.access_token,r:d.refresh_token||tok?.r,e:Date.now()+d.expires_in*1000};store.set('tok',JSON.stringify(tok))};
