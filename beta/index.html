@@ -399,7 +399,7 @@ let rt=null;const GU={t:{value:null},R:{value:new T.Vector2()},T:{value:0},rain:
 /* the part of the car in view: a long soft dashboard top and the left pillar */
 const WP=1.2895;let wclk=0,sync=null,fall=1,wetK=1,parked=false;
 /* ---- the car we sit in: body, wheel rim, mirrors and wipers by the author of "−34°", with his permission ---- */
-const{makeCabin}=await import(new URL('cabin.js?v=53a2f240',document.baseURI).href);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;
+const{makeCabin}=await import(new URL('cabin.js?v=9e29835b',document.baseURI).href);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;
 const ccam=new T.PerspectiveCamera(57,1,.025,12),shown={};
 const CAB=makeCabin(T,R,{lite:matchMedia('(pointer:coarse)').matches,screen(){},mirror(back){back.position.set(0,.1,0);const far=[];chunks.forEach((c,i)=>{if(i>2){far.push(c.g);c.g.visible=false}});const px=U.uPx.value;U.uPx.value=px*.2;R.clear();R.render(world,back);U.uPx.value=px;for(const g of far)g.visible=true}});
 const cab=CAB.room,sky_=new T.HemisphereLight('#334','#110c0a',1),fill=new T.DirectionalLight('#fff',0);cab.add(sky_,fill,fill.target);fill.target.position.set(-.05,.8,-.5);
@@ -442,7 +442,7 @@ const fs=new T.Scene();{const g=new T.BufferGeometry();g.setAttribute('position'
 
 /* ---- state ---- */
 const cam=new T.PerspectiveCamera(60,1,.1,1600);
-const car={s:90,x:1.3,vx:0,psi:0,v:17,r:0,st:0,beta:0,bv:0};let power=0,fade=1,t=0,roll=0,pit=0,bump=0,acc=0,hit=0,lk=0,lookS=0;
+const car={s:90,x:1.3,vx:0,psi:0,v:17,r:0,st:0,beta:0,bv:0};let power=0,fade=1,t=0,roll=0,pit=0,bump=0,acc=0,hit=0,lk=0,lookS=0,lookB=0;
 let scale=min(devicePixelRatio||1,1),lodOff=false,fov0=35;
 const hush=(c,k,sat)=>{const g=c.r*.3+c.g*.55+c.b*.15;return c.setRGB(lerp(g,c.r,sat)*k,lerp(g,c.g,sat)*k,lerp(g,c.b,sat)*k)};
 /* ---- districts: each has its light, sky and colours. Near a border they are mixed by distance, so one place melts into the next ---- */
@@ -464,21 +464,41 @@ const LEN=5.3,WID=2.0,LANES=[3.85,1.3],LOOK=[0,7,14,22,32,44,60,80,105,135];let 
 const spdOf=o=>o.v*(o.c??1)*(o.b??1);
 /* ---- hands on the wheel: a two-axle car on wet tarmac. Heading, sideways speed and yaw are real states, so it understeers, slides and can be caught.
    Bends are followed for you; what you steer is added to that ---- */
-let man=false,far_=0;const keys={gas:0,brake:0,left:0,right:0,hand:0},me={u:0,v:0,r:0,psi:0,d:0,th:0,br:0,st:0,kick:0,kv:0,hb:0,side:0,sv:0,scrape:0};
-function take(on){if(on===man)return;man=on;if(on){me.u=car.v;me.v=0;me.r=car.r;me.psi=car.psi-car.beta;me.d=0;me.st=0;far_=car.s}else{car.v=max(3,me.u);car.vx=0;car.beta=car.bv=0;mode=0;ot=null;held=0;lct=9;const bad=(o,l)=>abs(o.s-car.s)<LEN+.8&&o.x>min(car.x,LANES[l])-2&&o.x<max(car.x,LANES[l])+2;lane=abs(car.x-LANES[0])<abs(car.x-LANES[1])?0:1;if(tr.some(o=>bad(o,lane))&&!tr.some(o=>bad(o,1-lane)))lane=1-lane;
+let man=false,far_=0;const keys={gas:0,brake:0,left:0,right:0,hand:0},me={u:0,v:0,r:0,psi:0,d:0,th:0,br:0,st:0,kick:0,kv:0,hb:0,side:0,sv:0,scrape:0,hand:0,gas:0,b:0,catchT:0,dSide:0,dPress:0,dRet:0,corr:0,hold:0,ax:0,az:0};
+function take(on){if(on===man)return;man=on;if(on){me.u=car.v;me.v=0;me.r=car.r;me.psi=car.psi-car.beta;me.d=0;me.st=0;me.hand=me.b=me.catchT=me.dSide=me.dPress=me.dRet=me.corr=me.hold=me.ax=me.az=0;far_=car.s}else{car.v=max(3,me.u);car.vx=0;car.beta=car.bv=0;mode=0;ot=null;held=0;lct=9;const bad=(o,l)=>abs(o.s-car.s)<LEN+.8&&o.x>min(car.x,LANES[l])-2&&o.x<max(car.x,LANES[l])+2;lane=abs(car.x-LANES[0])<abs(car.x-LANES[1])?0:1;if(tr.some(o=>bad(o,lane))&&!tr.some(o=>bad(o,1-lane)))lane=1-lane;
  for(const o of tr){const g=o.s-car.s;if(bad(o,lane)||o.d<0&&car.x<.8&&g>-LEN&&g<30)spawn(o,car.s+(o.d>0?320:420)+random()*300);else if(o.d>0&&g>0&&g<LEN+14&&abs(o.x-LANES[lane])<2)car.v=min(car.v,spdOf(o))}for(const k in keys)keys[k]=0}}
 function knock(p,s=0){me.kv+=p*.55;me.sv+=s*p*.5}
-function manual(dt){const M=me,k=kap(car.s),e=(x,y,q)=>x+(y-x)*(1-exp(-dt*q)),G=9.81;M.th=e(M.th,keys.gas,7);M.br=e(M.br,keys.brake,11);M.hb=e(M.hb,keys.hand,keys.hand?14:1.5);const s_=keys.right-keys.left;M.st=e(M.st,s_,s_?3.4:7);
- const sp=hypot(M.u,M.v),slip=sp>4?Math.atan2(M.v,max(.1,abs(M.u))):0,lim=lerp(.52,.085,ss(3,44,sp))*(1+1.1*M.hb),ff=Math.atan(2.7*k)*ss(0,3,abs(M.u))*(M.u<0?-1:1);
- M.d=clamp(M.st*lim+ff+clamp(slip*lerp(.62,.25,M.hb),-.45,.45)*ss(5,12,sp),-.62,.62);
- // pedals: brake turns into reverse once the car has stopped
- let ax;const rev=keys.brake>0&&keys.gas<=0&&M.u<.6;if(rev)ax=M.u>-7?-3.4*M.br:0;else{ax=M.th*(M.u<0?9:8.6*(1-M.u/66))-M.br*10.5*Math.sign(M.u||1)*(M.u>.2?1:0)}
- if(keys.hand&&M.u>.3)ax-=3.6;ax-=M.u*.045+sign(M.u)*min(abs(M.u),1)*.35+M.u*abs(M.u)*.0009;
- if(sp<5){const w=ss(5,2.4,sp),r=M.u*Math.tan(M.d)/2.7;M.r=lerp(M.r,r,w*min(1,dt*14)+0);M.v=lerp(M.v,1.35*M.r*(M.u<0?-1:1)*.4,w*min(1,dt*14))}
- {const u=max(2.2,abs(M.u)),af=Math.atan2(M.v+1.3*M.r,u)-M.d*sign(M.u||1),ar=Math.atan2(M.v-1.4*M.r,u),mu=.98*G,push=min(.62,abs(ax)/mu*.55*(M.th>.6&&sp<30?1.25:1)),g=ss(1.5,5,sp);
-  const Ff=-mu*.52*sin(1.42*Math.atan(9.5*af)),Fr=-mu*.50*sin(1.36*Math.atan(10.5*ar))*Math.sqrt(1-push*push)*lerp(1,.30,M.hb);
-  M.v+=(Ff*cos(M.d)+Fr-M.r*M.u)*dt*g;M.r+=((1.3*Ff*cos(M.d)-1.4*Fr)/1.75-M.r*1.15)*dt*g;M.u+=(ax+M.r*M.v*g-abs(Ff*sin(M.d))*.35)*dt;if(!rev&&keys.gas<=0&&abs(M.u)<.25)M.u*=.8}
- if(abs(slip)>.75&&(slip<0)===(M.r>0))M.r*=1-min(.9,dt*7*(abs(slip)-.75)*4);M.r=clamp(M.r,-2.4,2.4);M.psi+=(M.r-k*(M.u*cos(M.psi)-M.v*sin(M.psi))/max(.3,1-k*car.x))*dt;M.psi=clamp(M.psi,-2.2,2.2);
+/* Tyres, handbrake and slide control follow the car of "-34 degrees" (used with its author's permission): four wheels with their own load and slip.
+   The handbrake locks the rear axle and lets the tail go; while the slide is held, the steering looks for the balance by itself, so it can be carried
+   through the whole bend and is caught on the way out. There it runs on snow, here on wet tarmac: more grip, higher speeds. */
+const WET=1.62,WHEEL=[[-.73,1.35],[.73,1.35],[-.73,-1.411],[.73,-1.411]];
+function slideCar(c,h,k){const e=(x,y,q)=>x+(y-x)*(1-exp(-h*q)),mass=1445,spd=hypot(c.u,c.v),raw=keys.right-keys.left,slip=abs(c.b),side=sign(c.b);c.hand=e(c.hand,keys.hand,keys.hand?20:11);c.gas=c.th;
+ const rev=keys.brake>0&&keys.gas<=0&&c.u<.6;c.catchT=c.hand>.12?2.85:max(0,c.catchT-h);
+ // a slide begun with the handbrake is held until it is steered out of, or runs out
+ c.dRet=max(0,c.dRet-h);if(spd<3.5||c.br>.5)c.dSide=c.dPress=0;else if(keys.hand&&c.hand>.4&&abs(c.r)>.12){c.dSide=slip>.055?side:-sign(c.r);c.dPress=c.dRet=0}
+ let drift=0;if(c.dSide){const q=c.dSide*raw;c.dPress=keys.hand?0:clamp(c.dPress+h*(q>.38?ss(.38,.93,q):-2.8),0,.55);if(c.hand<.14&&(c.b*c.dSide<.052||c.dPress>=.54||c.catchT<=0)){c.dRet=1.1;c.dSide=c.dPress=0}else drift=(1-ss(.16,.54,c.dPress))*(1-ss(.405,.73,slip))*ss(.052,.15,slip)*ss(0,.7,c.catchT)*(1-ss(.16,.82,c.hand))*ss(3.5,8,spd)}
+ const fwd=rev||c.u<0?0:1,handRec=ss(0,.7,c.catchT)*(1-ss(.04,.65,c.hand))*ss(.136,.48,slip)*ss(3,10,spd)*fwd,severe=fwd*ss(.26,.55,slip)*ss(1.4,4.2,spd)*(1-ss(.04,.64,c.hand)),mCatch=severe*ss(.035,.68,max(side*raw,side*c.st)),rec=max(handRec,mCatch),fastS=fwd*ss(15,25,spd)*ss(.1,.3,slip)*(1-ss(.12,.55,c.hand));
+ c.st=e(c.st,raw,(raw===0?10+3.8*rec:(raw*c.st<0?14:5.2)+rec*3.55+mCatch*5)*(1-.18*fastS));
+ const low=ss(.5,7,spd)*fwd,lock=.066+.497/(1+.0075*spd*spd),want=low*clamp(.66*c.b-.096*c.r,-.36,.36)*ss(.028,.22,slip+abs(c.r)*.09);c.corr=e(c.corr,want*(1-drift*(.2-.155*c.gas)),10);
+ const st=c.st,ci=st*side,held_=rec*low*ss(.12,.76,ci)*(1-.85*drift);c.hold=max(raw*side>0?min(held_,c.hold+7.75*h):0,max(0,c.hold-h*lerp(1.42,.82,ss(.24,.86,c.hold))))*(keys.hand?0:1);
+ const unwind=clamp(slip-(.21+.06*fastS)*side*c.r,.085,.555),lk=lerp(lerp(lock,.555,rec),unwind,c.hold*ss(0,.6,ci)),man_=lk*st*(.64+.36*st*st)+c.corr*(1-max(c.hold,rec)*ss(0,.82,abs(st))),trim=side*min(.52,.92*slip+.015),fine=lerp(c.corr,trim,ss(0,1,ci));
+ // the bend itself is followed for you as long as the car grips
+ const ff=Math.atan(2.761*k)*ss(0,3,abs(c.u))*(c.u<0?-1:1)*(1-.75*ss(.12,.34,slip))+(c.u>3?(1-ss(.10,.26,slip))*(1-c.hand)*(.22*clamp(k*c.u-c.r,-.5,.5)*(1-abs(c.st))-.30*clamp(c.psi,-.4,.4)*(1-min(1,abs(c.st)*1.6))):0),req=clamp(lerp(man_,fine,ss(.02,.52,ci)*drift)+ff,-.6,.6),rack=1.9+1.1*rec+mCatch*1.2;c.d+=clamp(req-c.d,-h*rack,h*rack);
+ const grow=ss(0,.85,-side*c.r),yawNeed=clamp(2.6*slip-side*c.r,-.65,1),dRes=c.dSide?.29*ss(.26,.56,slip)*ss(.025,.49,-side*c.r)*(1-ss(.12,.75,c.hand)):0,dExit=c.dSide?max(ss(.29,.54,c.dPress),1-ss(.052,.15,slip),1-ss(0,.46,c.catchT))*(1-ss(.14,.66,c.hand)):ss(0,.75,c.dRet),load=(ci>0?rec*ci*yawNeed*(1+.44*mCatch*grow*(1-.65*c.gas)):.48*handRec*ci)*(1-.79*drift);
+ const acc_=c.gas*(c.u<0?9:8.8*(1-c.u/68))-(rev?(c.u>-7?3.6*c.br:0):0),drive=mass*acc_*(1-.98*c.hand)*(1-.9*(rev?0:c.br));let F=0,L=0,M=0,got=0;
+ for(let i=0;i<4;i++){const[b,z]=WHEEL[i],fr=i<2,sa=fr?Math.atan2(Math.tan(c.d),1-b*Math.tan(c.d)/2.761):0,sn=sin(sa),cs_=cos(sa),ac=c.v+c.r*z,fo=c.u-c.r*b,lo=fo*cs_+ac*sn,la=ac*cs_-fo*sn;
+  const fz=max(420,mass*((fr?1.411:1.35)*9.81+(fr?-1:1)*.52*c.az)/2.761*.5-sign(b)*mass*.52*c.ax/2.97),mu=.60*WET*(fr?1:1.034),cap=fz*mu*(fr?1:1+.32*load+.18*c.hold),hand=fr?0:c.hand,dir=Math.tanh(lo*2.7);
+  const ask=(fr?0:drive*.5)-((fr?0:(1-c.gas)*min(295,abs(lo)*14))+(rev?0:c.br)*(fr?.32:.18)*mass*10.6)*dir,res=fr?0:max(.51*max(c.hold,rec*ss(.025,.68,ci)*(1-.8*drift)),dRes,.29*dExit),fx0=clamp(ask,-.93*cap,(.93-res)*cap);got+=fx0;
+  const ang=Math.atan2(la,max(3.7,abs(lo))),flex=Math.tanh(ang*(fr?14:15.5))*(1-.15*ss(.135,.51,abs(ang))),resist=fr?ss(0,.15,ang*side):0,fy0=-cap*Math.sqrt(max(.01,1-(fx0/cap)**2))*flex*(fr?1-.56*load*resist:1),lk_=-.78*cap/max(1.7,hypot(la,lo)),fx=lerp(fx0,lk_*lo,hand),fy=lerp(fy0,lk_*la,hand),fl=fx*cs_-fy*sn,fs=fy*cs_+fx*sn;F+=fl;L+=fs;M+=fs*z-fl*b}
+ if(drive>0&&keys.gas&&got<drive)F+=(drive-got)*(1-ss(.08,.30,slip))*(1-c.br)*(1-c.hand); // straight ahead the engine keeps its full punch
+ F-=.448*c.u*abs(c.u)+c.u*52+sign(c.u)*min(abs(c.u),1)*160;L-=.84*c.v*abs(c.v);M-=c.r*(470+1700*min(1,slip*2.5)+max(0,4-spd)*375)*1.35;
+ const g=ss(1.2,4,spd),ax=L/mass,az=F/mass,r0=c.r;c.r=clamp(r0+M/2480*h*g,-3,3);if(spd<4){const w=ss(4,1.5,spd);c.r=lerp(c.r,c.u*Math.tan(c.d)/2.761,w*min(1,h*14));c.v*=1-w*min(1,h*12)}
+ const rot=.5*h*(c.r+r0),co=cos(rot),si=sin(rot),u=c.u+az*h,v=c.v+ax*h;c.u=u*co+v*si;c.v=v*co-u*si;{const V=hypot(c.u,c.v),need=min(10.5,max(0,abs(k)*V*V-7.5))*(.4+.6*ss(.10,.34,slip))*max(c.gas,c.hand,.3)*(raw*k<0&&slip<.2?.2:1)*ss(4,9,V),q=sign(k)*need*h/max(V,4),a=c.u;c.u-=c.v*q;c.v+=a*q} // a slide held in a bend is drawn along it
+ if(!rev&&c.br>.09&&c.u*u<0)c.u=0;if(!rev&&keys.gas<=0&&abs(c.u)<.25)c.u*=.8;
+ c.b=hypot(c.u,c.v)>4?Math.atan2(c.v,max(abs(c.u),1.85)):e(c.b,0,8);c.ax=e(c.ax,clamp(ax,-16,16),16);c.az=e(c.az,clamp(az,-17,17),16);return az}
+function manual(dt){const M=me,k=kap(car.s),e=(x,y,q)=>x+(y-x)*(1-exp(-dt*q)),G=9.81;M.th=e(M.th,keys.gas,7);M.br=e(M.br,keys.brake,11);M.hb=e(M.hb,keys.hand,keys.hand?14:1.5);
+ const G_=slideCar(M,dt,k),sp=hypot(M.u,M.v),ax=G_;
+ M.psi+=(M.r-k*(M.u*cos(M.psi)-M.v*sin(M.psi))/max(.3,1-k*car.x))*dt;M.psi=clamp(M.psi,-2.2,2.2);
  if(abs(M.psi)>1.2)M.psi*=1-dt*1.5; // a spin is walked back to the road
  let ds=(M.u*cos(M.psi)-M.v*sin(M.psi))/max(.3,1-k*car.x),dx=M.u*sin(M.psi)+M.v*cos(M.psi);
  // edges: rails and tunnel walls stop the car, elsewhere there is a kerb and a strip of pavement
@@ -488,13 +508,14 @@ function manual(dt){const M=me,k=kap(car.s),e=(x,y,q)=>x+(y-x)*(1-exp(-dt*q)),G=
  // other cars are solid
  for(const o of tr)if(o.go!=null){o.x+=clamp(o.go-o.x,-1.5*dt,1.5*dt);if(abs(o.go-o.x)<.02)o.go=null} // after a head-on stop the other driver steers round us
  for(const o of tr){const g=o.s-car.s,l=o.x-car.x;if(abs(g)>LEN||abs(l)>1.95)continue;const ov=spdOf(o)*o.d,over=LEN-abs(g),side=1.95-abs(l);if(side<over*.55&&abs(g)<LEN*.8){const sg=sign(l)||1;car.x-=sg*side;if(dx*sg>0)dx*=-.3;M.v*=.3;M.u*=1-.7*dt;if(M.scrape<=0)knock(.10,sg);M.scrape=.3}
-  else if(g>0){const rel=ds-ov;if(rel>0){knock(min(.7,.06+rel*.022),0);M.u=o.d>0?max(0,ov-.8):-clamp(rel*.14,.8,4.5);if(o.d<0)o.go=car.x>o.x?max(-5.5,car.x-2.3):min(.1,car.x+2.3);ds=min(ds,ov);if(o.d>0)o.v=min(env.v*1.7,o.v+rel*.25);M.r+=(random()-.5)*min(1.2,rel*.05)}if(o.d<0){o.b=0}car.s=min(car.s,o.s-LEN)}
+  else if(g>0){const rel=ds-ov;if(rel>0){knock(min(.7,.06+rel*.022),0);M.u=o.d>0?max(0,ov-.8):-clamp(rel*.14,.8,4.5);if(o.d<0)o.go=car.x>-4.6&&(car.x>o.x||car.x>-1.5)?car.x-2.3:car.x+2.3;ds=min(ds,ov);if(o.d>0)o.v=min(env.v*1.7,o.v+rel*.25);M.r+=(random()-.5)*min(1.2,rel*.05)}if(o.d<0){o.b=0}car.s=min(car.s,o.s-LEN)}
   else if(o.d>0&&ov>ds)o.b=min(o.b,.5)}
  ds=M.u<0&&car.s<far_-30?max(0,ds):ds;car.s+=ds*dt;far_=max(far_,car.s);car.x=clamp(car.x+dx*dt,-wall,wall);
- acc=clamp(ax,-11,9);car.v=max(0,sp*(M.u<-.2?1:1));car.vx=dx;car.psi=M.psi;car.beta=sp>5?-Math.atan2(M.v,max(.1,abs(M.u))):0;car.r=M.r;car.st=clamp(M.d,-.4,.4);return M.r*M.u}
+ acc=clamp(ax,-11,9);car.v=max(0,sp*(M.u<-.2?1:1));car.vx=dx;car.psi=M.psi;car.beta=sp>5?-Math.atan2(M.v,max(.1,abs(M.u))):0;car.r=M.r;car.st=clamp(M.d,-.55,.55);return M.r*M.u}
+const dz={on:0,p:0,hb:0,pre:0,n:0};
 function physics(dt){need(car.s+950);journey(car.s);const A=calm?0:pace,k=kap(car.s),v=car.v;lct+=dt;
- const cruise=min(62,env.v*(calm?.3:1)*(.9+2.45*A)),alat=lerp(2.8,10,A),brk=lerp(2.4,6.5,A),mrg=lerp(8,4.5,A);
- me.kv+=(-me.kick*520-me.kv*21)*dt;me.kick+=me.kv*dt;me.sv+=(-me.side*420-me.sv*19)*dt;me.side+=me.sv*dt;let tv=cruise*(.94+.12*spl(car.s/260,8)),road=1e9,hard=false;for(const q of LOOK){const w=abs(kap(car.s+q));if(w>.003)road=min(road,Math.sqrt(alat*(1-.3*ss(.03,.06,w))/w+2*brk*1.25*q))}tv=min(tv,road);
+ const DR=ss(.45,1,A),cruise=min(62,env.v*(calm?.3:1)*(.9+2.45*A)),alat=lerp(2.8,10,A),brk=lerp(2.4,6.5,A),mrg=lerp(8,4.5,A);
+ me.kv+=(-me.kick*520-me.kv*21)*dt;me.kick+=me.kv*dt;me.sv+=(-me.side*420-me.sv*19)*dt;me.side+=me.sv*dt;let tv=cruise*(.94+.12*spl(car.s/260,8)),road=1e9,hard=false;for(const q of LOOK){const w=abs(kap(car.s+q));if(w>.003)road=min(road,Math.sqrt(alat*(1+(.62*DR-.3)*ss(.03,.06,w))/w+2*brk*1.25*q))}tv=min(tv,road);
  const vp=min(road,cruise*1.08+2,62);
  const ahead=x0=>{let g=1e9,w=null;for(const o of tr)if(o.x===x0){const e=o.s-car.s;if(e>0&&e<g){g=e;w=o}}return[g,w]};
  // room to move into a lane: nobody alongside, nobody we would run into, nobody about to run into us
@@ -528,12 +549,16 @@ function physics(dt){need(car.s+950);journey(car.s);const A=calm?0:pace,k=kap(ca
  let ay,ax;if(man){ay=manual(dt);ax=0}else{
  // speed
  acc=clamp((tv-v)*(tv<v?4:lerp(.9,1.7,A)),hard?-12:-lerp(5,9.5,A),lerp(2.6,11,A)*(1-v/80));car.v=clamp(v+acc*dt,0,62);for(const o of tr){const g=o.s-car.s;if(o.d>0&&g>0&&g<LEN+1.1&&abs(o.x-car.x)<WID+.1)car.v=min(car.v,max(0,spdOf(o)*(g<LEN+.6?.8:1)))} // bumper to bumper is as close as it gets
- // the slide: in a tight corner taken at the limit the tail steps out, then is caught on the way out
- ay=v*v*k;const bmax=.4*Math.pow(clamp((A-.15)/.85,0,1),.65),tight=clamp((abs(k)-.0035)/.009,0,1),bt=sign(k)*bmax*tight*clamp((abs(ay)/alat-.42)/.35,0,1);
- car.bv+=((bt-car.beta)*30-car.bv*6.2)*dt;car.beta+=car.bv*dt;car.v=max(0,car.v-abs(car.beta)*3.2*dt);
+ // into a bend sideways: a swing the other way, a pull on the handbrake, and the tail is out before the road turns. It is held on opposite lock
+ // through the bend and caught where the road straightens, with one small swing back. How far it goes depends on the bend, the speed and the room beside us
+ ay=v*v*k;const big=q=>{let m=0;for(let a=0;a<=q;a+=4){const w=kap(car.s+a);if(abs(w)>abs(m))m=w}return m},kIn=big(v*.52+3),kFar=big(v*1.15+6),kOut=abs(kap(car.s+v*.16+1))>abs(kap(car.s))?kap(car.s+v*.16+1):lerp(kap(car.s+v*.16+1),k,.25);
+ let near_=0;for(const o of tr){const g=o.s-car.s,l=abs(o.x-car.x),cl=o.d>0?6:(v+spdOf(o))*.7;if(l<4.4&&g>-LEN-3&&g<LEN+cl)near_=1}dz.n=lerp(dz.n,near_,1-exp(-dt*(near_?9:2.5)));
+ const size=w=>Math.pow(clamp((A-.15)/.85,0,1),.65)*clamp((abs(w)-.0035)/.008,0,1)*(.33+.31*ss(.018,.05,abs(w)))*clamp((v*v*abs(w)/alat-.36)/.3,0,1)*(1-.45*dz.n),inn=size(kIn),far=size(kFar);
+ let bt=0;if(abs(k)>.0035||dz.on){bt=sign(abs(kOut)>.002?kOut:k)*(abs(kOut)>.0035?max(size(kOut),size(k)*.9):0)}if(abs(kIn)>.0035&&abs(k)<abs(kIn)*.8&&inn>.05){bt=sign(kIn)*inn;dz.on=1;if(!dz.p&&abs(kIn)>.022){dz.p=1;dz.hb=.55}}else if(abs(kFar)>.018&&abs(k)<.0035&&far>.05)bt=-sign(kFar)*.10*far/.5;if(abs(kIn)<.0035&&abs(k)<.0035)dz.on=dz.p=0;dz.hb=max(0,dz.hb-dt);dz.pre=abs(kFar)>.022&&abs(k)<.012&&far>.2?1:0;
+ const om_=abs(bt)>abs(car.beta)?5.6:4.7;car.bv+=((bt-car.beta)*om_*om_-car.bv*2*om_*(abs(bt)>.02?.62:.5))*dt;car.beta+=car.bv*dt;car.v=max(0,car.v-min(.7,abs(car.beta))*2.6*dt);
  // across the road
- const xt=xt0-sign(k)*min(1,abs(car.beta)/.3)*.3+.07*spl(car.s/90,11),om=lerp(1.6,3.4,A);ax=clamp(om*om*(xt-car.x)-2*om*car.vx,-lerp(2.6,8,A),lerp(2.6,8,A));
- car.vx=clamp(car.vx+ax*dt,-.13*max(v,4),.13*max(v,4));car.x=clamp(car.x+car.vx*dt,-1.7,4.2);const pv=Math.atan2(car.vx,max(v,4));car.psi=pv+car.beta;car.st=clamp(k*2.6+ax*.02-car.beta*.5,-.4,.4);car.r=v*k;
+ const xt=xt0-sign(car.beta)*ss(.12,.5,abs(car.beta))*.45*(1-dz.n)+.07*spl(car.s/90,11),om=lerp(1.6,3.4,A);ax=clamp(om*om*(xt-car.x)-2*om*car.vx,-lerp(2.6,8,A),lerp(2.6,8,A));
+ car.vx=clamp(car.vx+ax*dt,-.13*max(v,4),.13*max(v,4));car.x=clamp(car.x+car.vx*dt,-1.7,4.2);const pv=Math.atan2(car.vx,max(v,4));car.psi=pv+car.beta;car.st=clamp(k*2.6+ax*.02-car.beta*.85,-.5,.5);car.r=v*k;
  car.s+=v*cos(pv)/(1-k*car.x)*dt;}
  roll=lerp(roll,clamp(-(ay+ax)*lerp(.0036,.0058,A)-car.beta*.06,-lerp(.03,.07,A),lerp(.03,.07,A)),1-exp(-dt*5));pit=lerp(pit,clamp(acc*.0023,-.034,.016),1-exp(-dt*5));bump+=v*dt;
  if(ST_){const S=ST_;S.t+=dt;S.dist+=v*dt;S.vmax=max(S.vmax,v);if(mode)S.left+=dt;S.x0=min(S.x0,car.x);S.x1=max(S.x1,car.x);S.beta=max(S.beta,abs(car.beta));if(abs(car.beta)>.1){if(!S.sl){S.sl=1;S.slides++}}else if(abs(car.beta)<.03)S.sl=0;if(lct===0)S.lc++;
@@ -550,9 +575,9 @@ function frame(dt,real=dt){t+=dt;
  const c0=floor(car.s/CL)-1;while(firstC<c0){const c=chunks.shift();firstC++;c.build(firstC+NC-1);chunks.push(c)}
  while((i0+60)*ST<(firstC-1)*CL){tab.splice(0,40);i0+=40}
  const p=pt(car.s),h=p[3]+car.psi,sl=(hy(car.s+3)-hy(car.s-3))/6,q=calm?0:1,off=abs(car.x)>4.95?1:0,sh=q*((vn(bump*.35,1)-.5)*.010+(vn(bump*1.6,7)-.5)*.0035*(1+off*5))*min(1,car.v/12);
- lookS=lerp(lookS,clamp(kap(car.s+7+car.v*.9)*7+(man?me.st*.12:0),-.5,.5),1-exp(-dt*2.6));const look=lookS*(1-.6*min(1,abs(car.beta)/.2));
+ lookB=lerp(lookB,clamp(car.beta,-.7,.7)*.42,1-exp(-dt*6));lookS=lerp(lookS,clamp(kap(car.s+7+car.v*.9)*7+(man?me.st*.12:0),-.5,.5),1-exp(-dt*2.6));const look=lookS*(1-.6*min(1,abs(car.beta)/.2));
  ride(dt,h,sl,k_=>kap(k_));const st=cs,L_=st.lean*q,rp=Math.atan(sl);
- ccam.position.set(-.05+me.side*.12+.205*L_+.002*sin(car.s*.243)*q+(cam.aspect<1?.12:0),1.083+me.kick*.10+sh*.5-.102*L_*L_,.14-.016*abs(look)-pit*.5*q);ccam.rotation.set(-.139+.066+(cam.aspect<1?.02:0)+sh*.6+.22*pit-.24*rp-me.kick*.42,-look*.62-(cam.aspect<1?.10:0),-.24*roll-L_-me.side*.35,'YXZ');ccam.updateMatrixWorld();
+ ccam.position.set(-.05+me.side*.12+.205*L_+.002*sin(car.s*.243)*q+(cam.aspect<1?.12:0),1.083+me.kick*.10+sh*.5-.102*L_*L_,.14-.016*abs(look)-pit*.5*q);ccam.rotation.set(-.139+.066+(cam.aspect<1?.02:0)+sh*.6+.22*pit-.24*rp-me.kick*.42,-look*.62+lookB*q-(cam.aspect<1?.10:0),-.24*roll-L_-me.side*.35,'YXZ');ccam.updateMatrixWorld();
  Bq.setFromEuler(_e.set(rp+pit,-h,roll,'YXZ'));eye.copy(ccam.position).sub(CAB.mass).applyQuaternion(Bq);
  const ox=p[0]+cos(p[3])*car.x+eye.x,oz=p[2]+sin(p[3])*car.x+eye.z,oy=p[1]+.717+eye.y;
  for(const c of chunks){c.g.position.set(c.o[0]-ox,c.o[1]-oy,c.o[2]-oz);c.detail(lodOff?0:U.uFog.value)}sea.position.y=-13.5-oy;U.uOff.value.set(ox%8192,oz%8192);
@@ -584,11 +609,11 @@ function radioHand(dt){const S=cs;if(!op){S.rd=max(0,S.rd-dt*4);return}const O=o
  if(O.t>=O.end+O.out){S.rd=0;op=null}}
 // steering, gears, revs and the driver's head, all from how the car really moves
 function ride(dt,h,sl){const S=cs,v=car.v,k=kap(car.s+v*.12),b=car.beta;S.t=t;S.speed=v;S.body=h;S.roadPitch=Math.atan(sl);S.bodyPitch=pit;S.bodyRoll=roll;const e=(x,y,r)=>lerp(x,y,1-exp(-dt*r));
- S.angle=e(S.angle,-1.5*Math.tanh((man?me.d*7:k*46+car.vx/max(v,5)*7-b*15)/1.7),man?14:9);S.gripMotion=e(S.gripMotion,min(1,abs(car.r)*2+abs(b)*4),6);
- const pull=man?keys.hand:!op&&abs(b)>.07&&abs(kap(car.s))>.03&&S.shift<0?1:0;S.hbReach=e(S.hbReach,pull,pull?9:6);S.hbLift=e(S.hbLift,pull&&S.hbReach>.6?1:0,14);S.leftGrip=S.leftGrip===.025?.3:S.leftGrip;
+ S.angle=e(S.angle,-1.5*Math.tanh((man?me.d*7:k*46+car.vx/max(v,5)*7-b*13)/1.7),man?14:9);S.gripMotion=e(S.gripMotion,min(1,abs(car.r)*2+abs(b)*4),6);
+ const pull=man?keys.hand:!op&&(dz.pre||dz.hb>0)&&S.shift<0?1:0;S.hbReach=e(S.hbReach,pull,pull?9:6);S.hbLift=e(S.hbLift,pull&&S.hbReach>.6&&(man||dz.hb>0)?1:0,14);S.leftGrip=S.leftGrip===.025?.3:S.leftGrip;
  radioHand(dt);S.wait=max(0,S.wait-dt);const g=S.shift>=0?S.nextGear:S.gear;let rq=900+5200*min(1.12,v/TOP[g]);
  if(S.shift>=0){S.shift+=dt/.86;rq*=1-.3*sin(PI*clamp(S.shift,0,1));if(S.shift>=1){S.gear=S.nextGear;S.shift=-1}}else if(!S.wait&&S.hbReach<.05&&!op){const r=v/TOP[S.gear];let n=S.gear;if(r>.96&&n<5)n++;else if(n>1&&v<TOP[n-1]*.62)n--;if(n!==S.gear){S.fromGear=S.gear;S.nextGear=n;S.shift=0;S.wait=1.3}}
- S.rpm=e(S.rpm,rq+(acc>1?250:0),9);
+ S.rpm=e(S.rpm,min(7300,rq+(acc>1?250:0)+(man&&!keys.gas?0:1500*ss(.14,.45,abs(b)))),9);
  const dh=hOld==null?0:h-hOld,w=dt>0?clamp(dh/dt,-3,3):0;hOld=h;S.yawAcc=dt>0?clamp((w-S.yawRate)/dt,-12,12):0;S.yawRate=w;const af=dt>0?clamp((v-vOld)/dt,-12,12):0,al=v*w;vOld=v;S.ax=af*sin(h)+al*cos(h);S.az=af*cos(h)-al*sin(h);
  const want=.075*Math.tanh(v*car.r*.16)+.12*b;S.leanV+=min(dt,.03)*(120*(want-S.lean)-19*S.leanV);S.lean+=min(dt,.03)*S.leanV}
 // the light of the street falls into the car: the lamp behind and the lamp ahead, tunnel neon, other cars

@@ -20,4 +20,6 @@ Open: https://dreyn-dev.github.io/GTA-Radio/
 | `N` | Next track |
 | `H` | Hide or show controls |
 
+Driver's hands: rigged "generic hand" from [WebXR Input Profiles](https://github.com/immersive-web/webxr-input-profiles), MIT, © Amazon.
+
 Track list: [gist by yxssxn](https://gist.github.com/yxssxn/0b245b4e79b9432de4af72e7abecff92), based on the game's credits. Not affiliated with Rockstar Games or Spotify.
