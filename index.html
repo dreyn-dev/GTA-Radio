@@ -44,7 +44,7 @@ h1{margin:0;font-weight:700;font-stretch:118%;font-size:clamp(34px,5.4vw,76px);l
 .mini b,.mini small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mini small{color:var(--soft);font-size:14px}.mini svg{width:22px;height:22px;fill:#1ed760}.mini i{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--ac);transform-origin:0 0;transform:scaleX(0)}
 /* connect */
 #sp{margin:auto;width:min(430px,calc(100vw - 32px));height:fit-content;border-radius:22px;padding:30px 30px 26px;background:#141114f2;box-shadow:0 30px 90px #000c;animation:none}#sp[open]{display:block;animation:none}
-#sp h2{margin:0 0 8px;font-size:27px;line-height:1.12;font-weight:700;font-stretch:112%;letter-spacing:-.01em}#sp p{margin:0 0 20px;color:var(--soft);font-size:16px;text-wrap:pretty}#sp .go{display:block;width:100%;height:52px;border-radius:26px;background:#1ed760;color:#08130b;font-weight:700;font-size:16px}#sp .go:hover{background:#3be477}#sp .no{display:block;width:100%;padding:16px 0 0;color:var(--soft)}#sp .no:hover{color:var(--ink)}
+#sp h2{margin:0 0 8px;font-size:27px;line-height:1.12;font-weight:700;font-stretch:112%;letter-spacing:-.01em}#sp p{margin:0 0 20px;color:var(--soft);font-size:16px;text-wrap:pretty}#sp .go{display:block;width:100%;height:52px;border-radius:26px;background:#1ed760;color:#08130b;font-weight:700;font-size:16px}#sp .go:hover{background:#3be477}#sd{display:grid;gap:10px}#sp [hidden]{display:none}#sp .no{display:block;width:100%;padding:16px 0 0;color:var(--soft)}#sp .no:hover{color:var(--ink)}
 /* track list */
 dialog{border:0;padding:0;color:inherit;margin:0 0 0 auto;width:min(440px,100vw);max-width:none;height:100dvh;max-height:none;background:#120f12f5;box-shadow:-30px 0 80px #000a}
 dialog[open]{display:flex;flex-direction:column;animation:inn .32s cubic-bezier(.2,.9,.3,1)}@keyframes inn{from{transform:translateX(100%)}}dialog::backdrop{background:#0004}
@@ -76,7 +76,7 @@ dialog[open]{display:flex;flex-direction:column;animation:inn .32s cubic-bezier(
 <button class="b" id="open2" aria-label="All tracks"><svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zM4 11h16v2H4zM4 16h10v2H4z"/></svg></button></div>
 <div class="side"><button class="lnk con" id="con" hidden>Connect Spotify</button><button class="lnk" id="open">All tracks</button></div></div>
 </div>
-<dialog id="sp" aria-labelledby="sh"><h2 id="sh"></h2><p id="st"></p><button class="go" id="sg"></button><button class="no" id="sn"></button></dialog>
+<dialog id="sp" aria-labelledby="sh"><h2 id="sh"></h2><p id="st"></p><div id="sd"></div><button class="go" id="sg"></button><button class="no" id="sn"></button></dialog>
 <dialog id="box" aria-labelledby="bt"><div class="gh"><h2 id="bt"></h2><button class="x" id="cl">Close</button><input id="q" type="search" placeholder="Search every station" aria-label="Search every station"></div>
 <ul class="list" id="list"></ul><p class="gf"><span id="cnt"></span> <a id="pl" target="_blank" rel="noopener">Open playlist in Spotify</a><br>Unofficial fan project for personal listening. Music plays through Spotify. Not affiliated with Rockstar Games or Spotify.</p></dialog>
 <script type="module">
@@ -313,8 +313,9 @@ const Sp=(()=>{let tok=null,job=null;try{tok=JSON.parse(store.get('tok'))}catch(
  const post=async o=>{const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:CLIENT,...o})});if(!r.ok){const e=new Error('token '+r.status);e.status=r.status;throw e}save(await r.json())};
  const forget=()=>{tok=null;store.set('tok','')};
  return{get in(){return!!tok?.a},forget,
-  async login(){const v=rand(64),s=rand(16);store.set('pkce',JSON.stringify({v,s}));const c=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
-   location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:CLIENT,response_type:'code',redirect_uri:REDIR,state:s,scope:'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state',code_challenge_method:'S256',code_challenge:c})},
+  async who(){try{const r=await fetch('https://api.spotify.com/v1/me',{headers:{Authorization:'Bearer '+await this.token()}});const d=r.ok?await r.json():null;return{status:r.status,name:d?.display_name||d?.id||'',plan:d?.product||''}}catch(e){return{status:0,name:'',plan:''}}},
+  async login(pick){const v=rand(64),s=rand(16);store.set('pkce',JSON.stringify({v,s}));const c=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+   location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:CLIENT,response_type:'code',redirect_uri:REDIR,state:s,scope:'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state',code_challenge_method:'S256',code_challenge:c,...(pick?{show_dialog:'true'}:{})})},
   async back(){const p=new URLSearchParams(location.search);if(!p.has('code')&&!p.has('error'))return null;history.replaceState(null,'',location.pathname);let k=null;try{k=JSON.parse(store.get('pkce'))}catch(e){}store.set('pkce','');
    if(p.has('error')||!k||k.s!==p.get('state'))return false;try{await post({grant_type:'authorization_code',code:p.get('code'),redirect_uri:REDIR,code_verifier:k.v});return true}catch(e){return false}},
   async token(force){if(!tok)throw new Error('no login');if(force||tok.e-Date.now()<60000){job=job||post({grant_type:'refresh_token',refresh_token:tok.r}).finally(()=>job=null);try{await job}catch(e){if(e.status===400||e.status===401)forget();throw e}}return tok.a}}})();
@@ -340,28 +341,37 @@ function toggle(){if(fallback)return hint('Press play in the Spotify player.');
  if(want){want=false;clearTimeout(kick);if(ready)ctl.pause();Snd.power(0);hint('')}else{want=true;Snd.power(1);if(!ready)hint('Loading the player');else if(armed)ctl.resume?ctl.resume():ctl.togglePlay();else load(track)}ui()}
 function skip(){if(fallback)return hint('Change tracks in the Spotify player.');want=true;Snd.skip();load(next())}
 /* Same small interface as the embed controller, so the radio does not care which one is playing */
-function direct(){const dev={id:null},P={};let pl,uri='',batch=new Set(),busy=0,seq=0,snap=null,endT;
+function direct(){const dev={id:null},P={};let pl,uri='',batch=new Set(),busy=0,seq=0,snap=null,endT,remote=false,lastS=null,poll=0;
  $('embed').innerHTML='<a class="mini" target="_blank" rel="noopener"><img alt=""><span><b></b><small></small></span><svg viewBox="0 0 24 24" role="img" aria-label="Open in Spotify"><path d="M14 4h6v6h-2V7.4l-7.3 7.3-1.4-1.4L16.6 6H14zM5 6h5v2H7v9h9v-3h2v5H5z"/></svg><i></i></a>';
  const el=$('embed').firstChild,show=(n,a,id,img)=>{el.href='https://open.spotify.com/track/'+id;el.querySelector('b').textContent=n;el.querySelector('small').textContent=a;const m=el.querySelector('img');if(img)m.src=img;else m.removeAttribute('src')};
  setInterval(()=>{if(snap)el.querySelector('i').style.transform=`scaleX(${Math.min(1,(snap.p+(snap.on?Date.now()-snap.t:0))/snap.d)})`},500);
  const call=async(n=0)=>{const my=++seq;busy=Date.now();const id=uri.split(':')[2],rest=S[cur].t.filter(t=>t[2]&&t[2]!==id).sort(()=>Math.random()-.5).slice(0,30),uris=[uri,...rest.map(t=>'spotify:track:'+t[2])];batch=new Set(uris.map(u=>u.split(':')[2]));
   let r;try{r=await fetch('https://api.spotify.com/v1/me/player/play?device_id='+dev.id,{method:'PUT',headers:{Authorization:'Bearer '+await Sp.token(n===1),'Content-Type':'application/json'},body:JSON.stringify({uris})})}catch(e){if(!Sp.in)return card('again');return hint('No connection to Spotify. Check the internet and press play again.')}
-  if(my!==seq)return;busy=0;if(r.ok)return hint('');if(n<2&&(r.status===401||r.status===404)){if(r.status===404){await pl.connect();await new Promise(s=>setTimeout(s,1200))}if(my===seq)return call(n+1);return}
-  want=false;ui();hint(r.status===403?'Spotify refused to play. This needs a Premium account that was added to the app.':r.status===429?'Spotify asks to slow down. Try again in a minute.':'Spotify could not start the track. Press play again.')};
- Object.assign(P,{loadUri(u){uri=u;const id=u.split(':')[2],t=S[cur].t.find(t=>t[2]===id);snap=null;if(t)show(t[1],t[0],id)},play(){if(dev.id)call()},pause(){pl.pause()},resume(){if(!busy)pl.resume()},destroy(){pl.disconnect()}});
+  if(my!==seq)return;busy=0;if(r.ok)return hint('');if(n<2&&(r.status===401||r.status===404)){if(r.status===404){if(remote){dev.id=null;store.set('dev','');return choose()}await pl.connect();await new Promise(s=>setTimeout(s,1200))}if(my===seq)return call(n+1);return}
+  want=false;ui();if(r.status===403){let m='';try{m=(await r.json()).error?.message||''}catch(e){}return refused(m)}hint(r.status===429?'Spotify asks to slow down. Try again in a minute.':'Spotify could not start the track. Press play again.')};
+ Object.assign(P,{loadUri(u){uri=u;const id=u.split(':')[2],t=S[cur].t.find(t=>t[2]===id);snap=null;if(t)show(t[1],t[0],id)},play(){if(dev.id)call();else if(remote)choose()},pause(){remote?cmd('pause'):pl.pause()},resume(){if(!busy)remote?cmd('play'):pl.resume()},destroy(){clearInterval(poll);pl?.disconnect()}});
+ // Browsers without protected playback: the radio drives the Spotify app instead
+ const api3=async(p,o={})=>fetch('https://api.spotify.com/v1/me/player'+p,{...o,headers:{Authorization:'Bearer '+await Sp.token()}});
+ const cmd=c=>api3('/'+c+'?device_id='+dev.id,{method:'PUT'}).then(r=>{if(c==='pause'&&r.ok){paused=true;ui()}},()=>hint('No connection to Spotify.'));
+ const choose=async()=>{let list=[];try{const r=await api3('/devices');if(r.status===403)return refused('');if(r.ok)list=(await r.json()).devices.filter(d=>d.id&&!d.is_restricted&&d.name!=='GTA Radio')}catch(e){}
+  if(!list.length){want=false;ui();return card('open')}const old=list.find(d=>d.id===store.get('dev'));if(old||list.length===1)return use(old||list[0]);want=false;ui();card('pick',list)};
+ const use=d=>{dev.id=d.id;store.set('dev',d.id);want=true;armed=false;ui();setTimeout(()=>hint('Playing in Spotify on '+d.name),900);call()};P.use=use;P.choose=()=>{dev.id=null;want=true;ui();choose()};
+ const goRemote=m=>{if(remote)return;remote=true;why=m||'';clearTimeout(failT);ctl=P;ready=true;$('con').hidden=true;P.loadUri('spotify:track:'+track[2]);if(want)load(track);else card('open');
+  poll=setInterval(async()=>{if(!dev.id||busy||document.hidden||!want&&paused)return;try{const r=await api3('');if(r.status!==200)return;const s=await r.json();if(!s.item||s.device?.id!==dev.id)return;onState({paused:!s.is_playing,position:s.progress_ms||0,duration:s.item.duration_ms,track_window:{current_track:s.item}})}catch(e){}},3000)};
  window.onSpotifyWebPlaybackSDKReady=()=>{pl=new Spotify.Player({name:'GTA Radio',getOAuthToken:cb=>Sp.token().then(cb,()=>card('again')),volume:.85});
   for(const e of['click','touchend','keydown'])addEventListener(e,()=>pl.activateElement?.(),true);
   pl.addListener('ready',({device_id})=>{dev.id=device_id;ctl=P;clearTimeout(failT);store.set('sp','ok');$('con').hidden=true;if(!ready){ready=true;hint('');P.loadUri('spotify:track:'+track[2]);if(want)load(track)}});
   pl.addListener('not_ready',()=>hint('Spotify lost the connection. Press play to reconnect.'));
-  pl.addListener('authentication_error',()=>{Sp.forget();card('again')});pl.addListener('account_error',()=>card('premium'));pl.addListener('initialization_error',()=>embed('This browser cannot run the full Spotify player, so you get previews.'));
+  pl.addListener('authentication_error',()=>{Sp.forget();card('again')});pl.addListener('account_error',e=>{if(!remote)refused(e?.message)});pl.addListener('initialization_error',e=>goRemote(e?.message));
   pl.addListener('autoplay_failed',()=>{want=false;ui();hint('The browser held the sound back. Press play once more.')});
-  pl.addListener('player_state_changed',s=>{if(!s||busy)return;const c=s.track_window.current_track;if(!c)return;const id=[c.id,c.linked_from?.id].find(i=>batch.has(i))||(c.id===track[2]?c.id:null),names=c.artists.map(a=>a.name).join(', ');
+  pl.addListener('player_state_changed',s=>{if(!remote)onState(s)});
+  pl.connect()};
+ const onState=s=>{if(!s||busy)return;lastS=s;const c=s.track_window.current_track;if(!c)return;const id=[c.id,c.linked_from?.id].find(i=>batch.has(i))||(c.id===track[2]?c.id:null),names=c.artists.map(a=>a.name).join(', ');
    if(id&&id!==track[2]){track=S[cur].t.find(t=>t[2]===id)||track;mark()}show(c.name,names,c.id,c.album.images[0]?.url);snap={p:s.position,d:s.duration||1,on:!s.paused,t:Date.now()};clearTimeout(endT);
    if(!s.paused){if(!armed)Snd.lock();armed=true;want=true;paused=false;last=s.position;dur=s.duration;clearTimeout(kick);hint('')}
-   else if(armed&&s.position===0&&want)endT=setTimeout(async()=>{const n=await pl.getCurrentState();if(want&&n?.paused&&n.position===0)load(next())},1500);
-   else if(armed){if(!paused)want=false;paused=true}ui()});
-  pl.connect()};
- const j=document.createElement('script');j.src='https://sdk.scdn.co/spotify-player.js';j.async=true;j.onerror=()=>embed('The full Spotify player did not load, so you get previews.');document.head.append(j);failT=setTimeout(()=>{if(!ready)embed('Spotify did not answer, so you get previews. Reload the page to try again.')},20000)}
+   else if(armed&&s.position===0&&want)endT=setTimeout(async()=>{const n=remote?lastS:await pl.getCurrentState();if(want&&n?.paused&&n.position===0)load(next())},1500);
+   else if(armed){if(!paused)want=false;paused=true}ui()};
+ const j=document.createElement('script');j.src='https://sdk.scdn.co/spotify-player.js';j.async=true;j.onerror=()=>goRemote('The player did not load');document.head.append(j);failT=setTimeout(()=>{if(!ready)goRemote('The player did not answer')},15000)}
 let api=null,failT=0,embedOn=false;function embed(msg){if(embedOn)return;embedOn=true;clearTimeout(failT);ready=false;ctl=null;const d=document.createElement('div');d.id='slot';$('embed').replaceChildren(d);const sc=document.createElement('script');sc.src='https://open.spotify.com/embed/iframe-api/v1';sc.async=true;sc.onerror=fail;document.head.append(sc);failT=setTimeout(fail,20000);if(msg){setTimeout(()=>hint(msg),1500);$('con').hidden=false}}
 window.onSpotifyIframeApiReady=A=>{api=A;if(!fallback)mount()};
 function mount(){api.createController($('slot'),{uri:'spotify:track:'+track[2],width:'100%',height:80,theme:'dark'},c=>{ctl=c;
@@ -375,17 +385,24 @@ const fail=()=>{if(ready||fallback)return;fallback=true;frame();ui();hint('Simpl
 
 /* ---------- Spotify login: happens on Spotify's own page, this site never sees it ---------- */
 const LOGIN='https://accounts.spotify.com/login?continue='+encodeURIComponent('https://open.spotify.com/');let tried=false;
+let who=null,why='';async function refused(m){why=m||'';who=await Sp.who();want=false;ui();card(who.status===403?'list':'premium')}
 const phone=matchMedia('(pointer:coarse)').matches;
-function card(step){const C={
+function card(step,list=[]){const C={
+ open:['Play through the Spotify app','This browser cannot play full songs itself. Open the Spotify app on this device, start any song there for a second, then come back. The radio will control it.'+(why?' (Reason: '+why+')':''),'Spotify is open, play','Open Spotify'],
+ pick:['Where should it play?','These devices are signed in to your Spotify.','',''],
  again:['Log in again','Spotify ended this session. Log in once more to keep listening.','Log in to Spotify','Listen to previews'],
- premium:['Premium needed','Spotify only plays full songs on websites for Premium accounts.','Use another account','Listen to previews'],
+ list:['Account not on the list','Spotify does not let this account use the radio yet. The owner of the app has to add its name and email under User Management in the Spotify developer dashboard.','I was added, try again','Use another account'],
+ premium:['Spotify refused this account',(who?.name?'You are logged in as '+who.name+(who.plan?' (plan: '+who.plan+')':'')+'. ':'')+'Check that this is the account with Premium, and that it is added under User Management in the Spotify developer dashboard.'+(why?' Spotify said: “'+why+'”':''),'Use another account','Try again'],
  failed:['Login did not finish','Spotify did not confirm the login. Try once more, and choose Agree when Spotify asks.','Log in to Spotify','Listen to previews'],
  hello:['Connect Spotify','Log in once in this browser to hear full songs. Spotify may ask for Premium. Without a login you get short previews.','Log in to Spotify','Listen to previews'],
  back:['Finish logging in','Log in on the Spotify page that just opened, then come back here.','I’m logged in, start the radio','Open the login page again'],
  stuck:['Still getting previews','Press play inside the Spotify player in the corner: that can switch it to full songs. If it doesn’t, check that you are logged in and that this browser allows third-party cookies for this page.','Close and press play there','Reconnect']}[step];if(step==='stuck'&&phone){C[1]='This browser hides your Spotify login from other sites, so the player here cannot see it. You can open the station in the Spotify app and hear full songs there.';C[2]='Open '+S[cur].n+' in Spotify'}
  $('sh').textContent=C[0];$('st').textContent=C[1];$('sg').textContent=C[2];$('sn').textContent=C[3];
- const login=()=>{if(CLIENT)return Sp.login();window.open(LOGIN,'_blank','noopener');card('back')},close=()=>$('sp').close();
+ const login=()=>{if(CLIENT)return Sp.login(step==='premium'||step==='list');window.open(LOGIN,'_blank','noopener');card('back')},close=()=>$('sp').close();
  const again=()=>{tried=true;close();relink()};$('sg').onclick=['hello','again','premium','failed'].includes(step)?login:step==='back'?again:()=>{close();if(want)toggle();if(phone)window.open('https://open.spotify.com/playlist/'+S[cur].p,'_blank','noopener')};$('sn').onclick=step==='back'?login:step==='stuck'?again:()=>{store.set('sp','skip');close();if(step==='again'||step==='premium'){Sp.forget();embed()}if(!want)toggle()};
+ $('sg').hidden=$('sn').hidden=step==='pick';$('sd').replaceChildren(...list.map(d=>{const b=document.createElement('button');b.className='go';b.textContent=d.name;b.onclick=()=>{close();ctl.use(d)};return b}));
+ if(step==='open'){$('sg').onclick=()=>{close();ctl.choose()};$('sn').onclick=()=>{location.href='spotify:playlist:'+S[cur].p}}
+ if(step==='list'){$('sg').onclick=()=>location.reload();$('sn').onclick=login}if(step==='premium')$('sn').onclick=()=>location.reload();
  if(!$('sp').open)$('sp').showModal()}
 function relink(){hint('Connecting to Spotify');want=true;armed=false;paused=true;clearTimeout(kick);if(!api)return;ready=false;try{ctl?.destroy()}catch(e){}ctl=null;const d=document.createElement('div');d.id='slot';$('embed').replaceChildren(d);mount();clearTimeout(failT);failT=setTimeout(fail,20000);ui()}
 function heard(ms){const full=ms>31000;$('con').hidden=full;if(full){store.set('sp','ok');tried=false}else{store.set('sp','skip');if(tried){tried=false;card('stuck')}}}
