@@ -448,34 +448,6 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,N=S.length;
 let cur=Math.max(0,S.findIndex(s=>s.n===store.get('st'))),track=null,queue={},ctl=null,ready=false,want=false,paused=true,armed=false,last=0,dur=0,kick=0,fallback=false,tuneT,view=null;
 S.forEach((s,i)=>{s.v.i=i;s.v.v=s.v.v||20});
 
-/* ---------- Tuning sounds: all synthesised, nothing sampled ---------- */
-const Snd=(()=>{let ac,out,nz,bed=null,on=true;
- function up(){if(!ac){ac=new(window.AudioContext||webkitAudioContext)();out=ac.createDynamicsCompressor();out.threshold.value=-16;out.ratio.value=5;const m=ac.createGain();m.gain.value=.75;out.connect(m).connect(ac.destination);nz=mkNoise(ac)}if(ac.state==='suspended')ac.resume();return ac}
- function mkNoise(c){const n=c.sampleRate*3,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);let lp=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;lp+=.12*(w-lp);d[i]=w*.55+lp*1.3+(Math.random()<.0004?(Math.random()*2-1)*3:0)}return b}
- const env=(c,g,t,pts)=>{g.gain.setValueAtTime(0.0001,t);for(const[a,v]of pts)g.gain.linearRampToValueAtTime(Math.max(.0001,v),t+a)};
- const noise=(c,o,t,d,type,f,q,vol,off=0)=>{const s=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();s.buffer=nz||mkNoise(c);b.type=type;b.frequency.value=f;b.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b).connect(g).connect(o);s.start(t,off,d+.02);return b};
- const tone=(c,o,t,d,f0,f1,vol,type='sine')=>{const s=c.createOscillator(),g=c.createGain();s.type=type;s.frequency.setValueAtTime(f0,t);s.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(g).connect(o);s.start(t);s.stop(t+d+.02)};
- // knob notch: a dry plastic tick with a little body behind it
- const tick=(c,o,t,v=1)=>{noise(c,o,t,.018,'bandpass',3400+Math.random()*500,1.4,.85*v,Math.random()*2);noise(c,o,t+.011,.03,'bandpass',1250,2.2,.4*v,Math.random()*2);tone(c,o,t,.05,190,90,.32*v)};
- // sweeping across the band: hiss moving with the needle, carrier whistles, scraps of far-off stations
- function band(c,o,t,dir){const g=c.createGain();env(c,g,t,[[.03,.5],[.3,.38],[.62,.2],[.9,.13]]);g.connect(o);
-  const s=c.createBufferSource();s.buffer=nz||mkNoise(c);s.loop=true;const hp=c.createBiquadFilter(),bp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=260;bp.type='bandpass';bp.Q.value=.8;const a=dir>0?900:3600,b=dir>0?3600:900;bp.frequency.setValueAtTime(a,t);bp.frequency.exponentialRampToValueAtTime(b,t+.5);bp.frequency.exponentialRampToValueAtTime(1900,t+.9);
-  const fl=c.createGain();fl.gain.setValueAtTime(.9,t);for(let i=1;i<14;i++)fl.gain.linearRampToValueAtTime(.45+Math.random()*.75,t+i*.065);s.connect(hp).connect(bp).connect(fl).connect(g);s.start(t,Math.random()*2);
-  for(const[at,d,f0,f1,v]of[[.02,.34,dir>0?3100:420,dir>0?420:3100,.075],[.3,.36,dir>0?1500:240,dir>0?170:1350,.05]]){const w=c.createOscillator(),wg=c.createGain(),vb=c.createOscillator(),vg=c.createGain();w.frequency.setValueAtTime(f0,t+at);w.frequency.exponentialRampToValueAtTime(f1,t+at+d);vb.frequency.value=27;vg.gain.value=26;vb.connect(vg).connect(w.frequency);env(c,wg,t+at,[[.05,v],[d*.7,v*.6],[d,0]]);w.connect(wg).connect(o);w.start(t+at);vb.start(t+at);w.stop(t+at+d+.05);vb.stop(t+at+d+.05)}
-  for(let k=0;k<3;k++){const at=t+.08+k*.17,v=c.createOscillator(),f1=c.createBiquadFilter(),f2=c.createBiquadFilter(),vg=c.createGain();v.type='sawtooth';v.frequency.setValueAtTime(95+Math.random()*90,at);v.frequency.linearRampToValueAtTime(80+Math.random()*120,at+.12);f1.type=f2.type='bandpass';f1.Q.value=6;f2.Q.value=3;f1.frequency.setValueAtTime(500+Math.random()*500,at);f1.frequency.linearRampToValueAtTime(400+Math.random()*900,at+.12);f2.frequency.value=1500;env(c,vg,at,[[.015,.5],[.06,.2],[.09,.45],[.13,0]]);v.connect(f1).connect(vg).connect(o);v.start(at);v.stop(at+.16)}
-  return{s,g}}
- // needle settles on the station
- const lockS=(c,o,t)=>{tone(c,o,t,.16,150,52,.5);noise(c,o,t,.05,'lowpass',900,.7,.35,.4);noise(c,o,t+.02,.12,'highpass',5000,.7,.05,1)};
- const hush=(d=.18)=>{if(!bed)return;const b=bed;bed=null;const t=ac.currentTime;b.g.gain.cancelScheduledValues(t);b.g.gain.setTargetAtTime(.0001,t,d/3);b.s.stop(t+d*2)};
- let safe;
- return{get on(){return on},set(v){on=v;store.set('noise',v?'1':'0');if(!v&&ac)hush(.05);else if(v){up();tick(ac,out,ac.currentTime)}},
-  tick(v){if(on){up();tick(ac,out,ac.currentTime,v)}},
-  tune(d,hold){if(!on)return;up();hush(.04);const t=ac.currentTime;tick(ac,out,t);bed=band(ac,out,t+.02,d);clearTimeout(safe);safe=setTimeout(()=>{if(bed){hush(.25);lockS(ac,out,ac.currentTime)}},hold?5000:850)},
-  lock(){if(!on||!bed)return;hush(.16);lockS(ac,out,ac.currentTime)},
-  power(v){if(!on)return;up();const t=ac.currentTime;if(v){tick(ac,out,t,1.1);tone(ac,out,t+.03,.3,58,74,.45);noise(ac,out,t+.05,.35,'bandpass',2400,.7,.12)}else{tick(ac,out,t,.9);tone(ac,out,t,.14,120,48,.4);hush(.06)}},
-  skip(){if(!on)return;up();const t=ac.currentTime;tick(ac,out,t,.8);noise(ac,out,t+.03,.14,'bandpass',2600,.9,.16).frequency.exponentialRampToValueAtTime(900,t+.17);tick(ac,out,t+.15,.55)},
-  async probe(name){const c=new OfflineAudioContext(1,44100*1.2,44100);const save=nz;nz=mkNoise(c);const f={tick:()=>tick(c,c.destination,0),tune:()=>band(c,c.destination,0,1),lock:()=>lockS(c,c.destination,0)}[name];f();nz=save;const d=(await c.startRendering()).getChannelData(0);let p=0,e=0;for(const v of d){p=Math.max(p,Math.abs(v));e+=v*v}return[p,Math.sqrt(e/d.length)]}}})();
-
 /* ---------- Direct Spotify login (Authorization Code with PKCE) and playback in this page ---------- */
 const CLIENT=/*CLIENT*/'47c3b4ab92424af5a1822f418d5d9a0d'/*END*/,REDIR=location.origin+location.pathname.replace(/index\.html$/,'');
 const Sp=(()=>{let tok=null,job=null;try{tok=JSON.parse(store.get('tok'))}catch(e){}
@@ -506,11 +478,11 @@ function load(t){clearTimeout(tuneT);track=t;mark();armed=false;last=dur=0;pause
  ctl.loadUri('spotify:track:'+t[2]);clearTimeout(kick);
  if(want){ctl.play();let n=0;const again=()=>{if(!want||!paused)return;if(n++<3){ctl.resume?ctl.resume():ctl.play();kick=setTimeout(again,2000)}else hint('The browser blocked autoplay. Press play in the Spotify player once.')};kick=setTimeout(again,2500)}}
 function tune(i,t){const d=i>=cur?1:-1;i=(i+N)%N;if(i===cur){pos();if(t)load(t);return}
- cur=i;store.set('st',S[cur].n);hint('');draw();view?.go(S[cur].v);Snd.tune(d,want&&ready);if(fallback){track=t||next();mark();frame();return}
+ cur=i;store.set('st',S[cur].n);hint('');draw();view?.go(S[cur].v);if(fallback){track=t||next();mark();frame();return}
  armed=false;if(ready&&want){ctl.hold?.();ctl.pause()}const n=t||next();track=n;mark();clearTimeout(tuneT);clearTimeout(kick);tuneT=setTimeout(()=>load(n),450)}
 function toggle(){if(fallback)return hint('Press play in the Spotify player.');
- if(want){want=false;clearTimeout(kick);if(ready)ctl.pause();Snd.power(0);hint('')}else{want=true;Snd.power(1);if(!ready)hint('Loading the player');else if(armed)ctl.resume?ctl.resume():ctl.togglePlay();else load(track)}ui()}
-function skip(){if(fallback)return hint('Change tracks in the Spotify player.');want=true;Snd.skip();load(next())}
+ if(want){want=false;clearTimeout(kick);if(ready)ctl.pause();hint('')}else{want=true;if(!ready)hint('Loading the player');else if(armed)ctl.resume?ctl.resume():ctl.togglePlay();else load(track)}ui()}
+function skip(){if(fallback)return hint('Change tracks in the Spotify player.');want=true;load(next())}
 const musicVol=()=>{const v=parseInt(store.get('vol_music'));return(v>=0&&v<=100?v:85)/100},volNote=m=>{$('sen').textContent=m;$('sen').hidden=!m};
 /* Same small interface as the embed controller, so the radio does not care which one is playing */
 function direct(){const dev={id:null},P={};let pl,uri='',batch=new Set(),busy=0,seq=0,snap=null,endT,remote=false,lastS=null,poll=0,sent=0;
@@ -540,7 +512,7 @@ function direct(){const dev={id:null},P={};let pl,uri='',batch=new Set(),busy=0,
   pl.connect()};
  const onState=s=>{if(!s||busy)return;lastS=s;const c=s.track_window.current_track;if(!c)return;const id=[c.id,c.linked_from?.id].find(i=>batch.has(i))||(c.id===track[2]?c.id:null),names=c.artists.map(a=>a.name).join(', ');if(!id&&Date.now()-sent<3000)return;
    if(id&&id!==track[2]){track=S[cur].t.find(t=>t[2]===id)||track;mark()}show(c.name,names,c.id,c.album.images[0]?.url);snap={p:s.position,d:s.duration||1,on:!s.paused,t:Date.now()};clearTimeout(endT);
-   if(!s.paused){if(!armed)Snd.lock();armed=true;want=true;paused=false;last=s.position;dur=s.duration;clearTimeout(kick);hint('');}
+   if(!s.paused){armed=true;want=true;paused=false;last=s.position;dur=s.duration;clearTimeout(kick);hint('');}
    else if(armed&&s.position===0&&want)endT=setTimeout(async()=>{const n=remote?lastS:await pl.getCurrentState();if(want&&n?.paused&&n.position===0)load(next())},1500);
    else if(armed){if(!paused)want=false;paused=true}ui()};
  const j=document.createElement('script');j.src='https://sdk.scdn.co/spotify-player.js';j.async=true;j.onerror=()=>goRemote('The player did not load');document.head.append(j);failT=setTimeout(()=>{if(!ready)goRemote('The player did not answer')},15000)}
@@ -550,7 +522,7 @@ function mount(){api.createController($('slot'),{uri:'spotify:track:'+track[2],w
  c.addListener('ready',()=>{if(ready)return;ready=true;clearTimeout(failT);hint('');if(want)load(track)});
  c.addListener('playback_update',({data:d})=>{if(d.playingURI&&track&&!d.playingURI.endsWith(track[2]))return;
   if(want&&armed&&d.duration&&d.position>=d.duration-60)return load(next());
-  if(!d.isPaused&&d.position>0){if(!armed){Snd.lock();hint('');heard(d.duration);}armed=true;want=true;paused=false;last=d.position;dur=d.duration;clearTimeout(kick)}
+  if(!d.isPaused&&d.position>0){if(!armed){hint('');heard(d.duration);}armed=true;want=true;paused=false;last=d.position;dur=d.duration;clearTimeout(kick)}
   else if(d.isPaused&&armed){if(want&&dur&&last>dur-2500&&(d.position===0||d.position>dur-1500))return load(next());if(!paused)want=false;paused=true}
   ui()})})}
 const fail=()=>{if(ready||fallback)return;fallback=true;frame();ui();hint('Simple mode: use the Spotify player to play and change tracks.')};
@@ -607,7 +579,7 @@ for(const e of['click','touchend','keydown'])addEventListener(e,()=>Amb.wake(),t
 function fill(){const q=$('q').value.trim().toLowerCase(),src=q?S.flatMap((s,i)=>s.t.filter(t=>(t[0]+' '+t[1]).toLowerCase().includes(q)).map(t=>[t,i])):S[cur].t.map(t=>[t,cur]),av=S[cur].t.filter(t=>t[2]).length;
  $('bt').textContent=q?src.length+(src.length===1?' track found':' tracks found'):S[cur].n;$('cnt').textContent=q&&!src.length?'Try an artist name or part of a title.':`${av} of ${S[cur].t.length} tracks on this station are on Spotify. The rest open a YouTube search.`;$('pl').href='https://open.spotify.com/playlist/'+S[cur].p;
  $('list').replaceChildren(...src.slice(0,200).map(([t,i])=>{const li=document.createElement('li'),e=document.createElement(t[2]?'button':'a'),b=document.createElement('b'),m=document.createElement('small');b.textContent=t[1];m.textContent=t[0]+(q?', '+S[i].n:'')+(t[2]?'':' (YouTube)');e.append(b,m);
-  if(t[2]&&!fallback)e.onclick=()=>{want=true;$('box').close();if(i===cur){Snd.skip();load(t)}else tune(i,t);ui()};else if(t[2])e.onclick=()=>window.open('https://open.spotify.com/track/'+t[2],'_blank','noopener');else{e.href='https://www.youtube.com/results?search_query='+encodeURIComponent(t[0]+' '+t[1]);e.target='_blank';e.rel='noopener'}
+  if(t[2]&&!fallback)e.onclick=()=>{want=true;$('box').close();if(i===cur)load(t)else tune(i,t);ui()};else if(t[2])e.onclick=()=>window.open('https://open.spotify.com/track/'+t[2],'_blank','noopener');else{e.href='https://www.youtube.com/results?search_query='+encodeURIComponent(t[0]+' '+t[1]);e.target='_blank';e.rel='noopener'}
   li.append(e);li._t=t;li.classList.toggle('cur',t===track);return li}))}
 const openBox=()=>{$('q').value='';fill();$('box').showModal();$('list').scrollTop=0;$('cl').focus({focusVisible:false})};$('open').onclick=$('open2').onclick=openBox;$('cl').onclick=()=>$('box').close();$('q').oninput=fill;$('box').onclick=e=>{if(e.target===$('box'))$('box').close()};
 
@@ -617,7 +589,7 @@ for(const e of['pointermove','pointerdown','focusin'])addEventListener(e,ev=>{if
 $('hud').title='Hide controls (H)';$('hud').onclick=()=>{hidden=true;clearTimeout(idle);$('hud').blur();$('ui').classList.add('calm')};
 let x0=null,moved=false,step=0;const D=$('dial');
 D.addEventListener('pointerdown',e=>{x0=e.clientX;moved=false;step=0});
-addEventListener('pointermove',e=>{if(x0===null)return;const d=e.clientX-x0;if(Math.abs(d)>6){moved=true;D.classList.add('drag');pos(d);const k=Math.round(d/$('strip').children[0].offsetWidth);if(k!==step){step=k;Snd.tick(.8)}}});
+addEventListener('pointermove',e=>{if(x0===null)return;const d=e.clientX-x0;if(Math.abs(d)>6){moved=true;D.classList.add('drag');pos(d);const k=Math.round(d/$('strip').children[0].offsetWidth);if(k!==step)step=k}});
 addEventListener('pointerup',e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;D.classList.remove('drag');if(moved){const i=Math.max(0,Math.min(N-1,cur-Math.round(d/$('strip').children[0].offsetWidth)));i===cur?pos():tune(i);setTimeout(()=>moved=false)}});
 addEventListener('pointercancel',()=>{if(x0===null)return;x0=null;moved=false;D.classList.remove('drag');pos()});D.addEventListener('scroll',()=>D.scrollLeft=0);
 let wh=0,wt=0;const wheel=e=>{e.preventDefault();const n=performance.now();if(n-wt>250)wh=0;wt=n;wh+=e.deltaY||e.deltaX;if(Math.abs(wh)>60){tune(cur+Math.sign(wh));wh=0}};D.addEventListener('wheel',wheel,{passive:false});$('view').addEventListener('wheel',wheel,{passive:false});
@@ -631,5 +603,5 @@ track=next();draw();mark();ui();document.fonts.ready.then(()=>pos());
 const cameBack=CLIENT?await Sp.back():null;if(CLIENT&&Sp.in)direct();else embed();
 try{await document.fonts.load('700 40px Archivo').catch(()=>{});view=await makeDrive($('view'),calm);view.info({name:S[cur].n,track:track[1],artist:track[0],i:cur,n:N});view.init(S[cur].v);view.power(want?1:0)}catch(e){console.error(e);view=null;hint('The 3D road needs WebGL 2. The radio works without it.');setTimeout(()=>hint(''),6000)}
 if(CLIENT&&Sp.in){}else if(cameBack===false)card('failed');else if(!store.get('sp')||(CLIENT&&store.get('sp')==='ok'))card('hello');else if(store.get('sp')!=='ok')$('con').hidden=false;
-window.radio={Amb,view:()=>view,Snd,tune,state:()=>({ready,fallback,want,paused,last,dur,track:track[1],st:S[cur].n,i:cur})};
+window.radio={Amb,view:()=>view,tune,state:()=>({ready,fallback,want,paused,last,dur,track:track[1],st:S[cur].n,i:cur})};
 </script></body></html>
