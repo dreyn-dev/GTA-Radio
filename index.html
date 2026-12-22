@@ -45,6 +45,11 @@ h1{margin:0;font-weight:700;font-stretch:118%;font-size:clamp(34px,5.4vw,76px);l
 /* connect */
 #sp{margin:auto;width:min(430px,calc(100vw - 32px));height:fit-content;border-radius:22px;padding:30px 30px 26px;background:#141114f2;box-shadow:0 30px 90px #000c;animation:none}#sp[open]{display:block;animation:none}
 #sp h2{margin:0 0 8px;font-size:27px;line-height:1.12;font-weight:700;font-stretch:112%;letter-spacing:-.01em}#sp p{margin:0 0 20px;color:var(--soft);font-size:16px;text-wrap:pretty}#sp .go{display:block;width:100%;height:52px;border-radius:26px;background:#1ed760;color:#08130b;font-weight:700;font-size:16px}#sp .go:hover{background:#3be477}#sd{display:grid;gap:10px}#sp [hidden]{display:none}#sp .no{display:block;width:100%;padding:16px 0 0;color:var(--soft)}#sp .no:hover{color:var(--ink)}
+/* settings */
+#set{margin:calc(58px + env(safe-area-inset-top)) 24px auto auto;width:min(330px,calc(100vw - 32px));height:fit-content;border-radius:18px;padding:20px 22px 24px;background:#141114f2;box-shadow:0 24px 70px #000b;animation:none}#set[open]{display:block;animation:none}#set::backdrop{background:#0000}
+.seh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}#set h2{margin:0;font-size:19px;font-weight:700;font-stretch:108%}#set label{display:block;margin-top:14px;font-weight:600}
+#set input{width:100%;height:32px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}#set input::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--ac) var(--p),#ffffff33 var(--p))}#set input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--ink);margin-top:-7.5px}
+#set input::-moz-range-track{height:5px;border-radius:3px;background:#ffffff33}#set input::-moz-range-progress{height:5px;border-radius:3px;background:var(--ac)}#set input::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:var(--ink)}
 /* track list */
 dialog{border:0;padding:0;color:inherit;margin:0 0 0 auto;width:min(440px,100vw);max-width:none;height:100dvh;max-height:none;background:#120f12f5;box-shadow:-30px 0 80px #000a}
 dialog[open]{display:flex;flex-direction:column;animation:inn .32s cubic-bezier(.2,.9,.3,1)}@keyframes inn{from{transform:translateX(100%)}}dialog::backdrop{background:#0004}
@@ -64,7 +69,7 @@ dialog[open]{display:flex;flex-direction:column;animation:inn .32s cubic-bezier(
 <div class="ui" id="ui">
 <div class="top"><div class="logo">GTA Radio</div>
 <div class="dial" id="dial" role="group" aria-label="Stations"><div class="strip" id="strip"></div><div class="needle"></div></div>
-<div class="tools"><button id="hud">Hide</button><button id="fs">Full screen</button></div>
+<div class="tools"><button id="cfg">Settings</button><button id="hud">Hide</button><button id="fs">Full screen</button></div>
 <div class="sign"><h1 id="nm"></h1><p class="meta" id="meta"></p></div></div>
 <p class="hint" id="hint" role="status"></p>
 <div class="bot"><div class="embed" id="embed"><div id="slot"></div></div>
@@ -77,8 +82,9 @@ dialog[open]{display:flex;flex-direction:column;animation:inn .32s cubic-bezier(
 <div class="side"><button class="lnk con" id="con" hidden>Connect Spotify</button><button class="lnk" id="open">All tracks</button></div></div>
 </div>
 <dialog id="sp" aria-labelledby="sh"><h2 id="sh"></h2><p id="st"></p><div id="sd"></div><button class="go" id="sg"></button><button class="no" id="sn"></button></dialog>
+<dialog id="set" aria-labelledby="seh"><div class="seh"><h2 id="seh">Sounds of the drive</h2><button class="x" id="sec">Close</button></div><label for="a_rain">Rain</label><input type="range" id="a_rain" min="0" max="100"><label for="a_car">Car</label><input type="range" id="a_car" min="0" max="100"><label for="a_street">Street</label><input type="range" id="a_street" min="0" max="100"></dialog>
 <dialog id="box" aria-labelledby="bt"><div class="gh"><h2 id="bt"></h2><button class="x" id="cl">Close</button><input id="q" type="search" placeholder="Search every station" aria-label="Search every station"></div>
-<ul class="list" id="list"></ul><p class="gf"><span id="cnt"></span> <a id="pl" target="_blank" rel="noopener">Open playlist in Spotify</a><br>Unofficial fan project for personal listening. Music plays through Spotify. Not affiliated with Rockstar Games or Spotify.</p></dialog>
+<ul class="list" id="list"></ul><p class="gf"><span id="cnt"></span> <a id="pl" target="_blank" rel="noopener">Open playlist in Spotify</a><br>Rain, car and street are CC0 field recordings by jankooiker, Kinoton, TRP and AApolo from Freesound.<br>Unofficial fan project for personal listening. Music plays through Spotify. Not affiliated with Rockstar Games or Spotify.</p></dialog>
 <script type="module">
 /* Drive: an endless procedural road behind the radio. Geometry, shaders and physics are written for this site. */
 async function makeDrive(cv,calm){
@@ -328,7 +334,7 @@ function next(){const s=S[cur];let q=queue[cur];
  if(!q||!q.length){q=s.t.filter(t=>t[2]);for(let i=q.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[q[i],q[j]]=[q[j],q[i]]}if(track&&q.length>1&&q[q.length-1]===track)q.reverse();queue[cur]=q}return q.pop()}
 function draw(){const s=S[cur];document.documentElement.style.setProperty('--ac',s.v.l[0]);$('nm').textContent=s.n;$('meta').textContent=s.g+(s.h?', hosted by '+s.h:'');[...$('strip').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===cur));pos();wake()}
 function mark(){document.title=track[1]+' | GTA Radio';[...$('list').children].forEach(l=>l.classList.toggle('cur',l._t===track))}
-function ui(){$('pi').setAttribute('d',want?PAUSE:PLAY);$('pp').setAttribute('aria-label',want?'Pause':'Play');$('pp').title=(want?'Pause':'Play')+' (Space)';view?.power(want||fallback?1:0);if(!want)wake()}
+function ui(){Amb.run(want||fallback);$('pi').setAttribute('d',want?PAUSE:PLAY);$('pp').setAttribute('aria-label',want?'Pause':'Play');$('pp').title=(want?'Pause':'Play')+' (Space)';view?.power(want||fallback?1:0);if(!want)wake()}
 const hint=t=>{$('hint').textContent=t||''};
 function frame(){const f=document.createElement('iframe');f.src='https://open.spotify.com/embed/playlist/'+S[cur].p;f.height=152;f.title='Spotify player';f.allow='autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';$('embed').classList.add('big');$('embed').replaceChildren(f)}
 function load(t){clearTimeout(tuneT);track=t;mark();armed=false;last=dur=0;paused=true;ui();if(fallback||!ready)return;
@@ -368,7 +374,7 @@ function direct(){const dev={id:null},P={};let pl,uri='',batch=new Set(),busy=0,
   pl.connect()};
  const onState=s=>{if(!s||busy)return;lastS=s;const c=s.track_window.current_track;if(!c)return;const id=[c.id,c.linked_from?.id].find(i=>batch.has(i))||(c.id===track[2]?c.id:null),names=c.artists.map(a=>a.name).join(', ');if(!id&&Date.now()-sent<3000)return;
    if(id&&id!==track[2]){track=S[cur].t.find(t=>t[2]===id)||track;mark()}show(c.name,names,c.id,c.album.images[0]?.url);snap={p:s.position,d:s.duration||1,on:!s.paused,t:Date.now()};clearTimeout(endT);
-   if(!s.paused){if(!armed)Snd.lock();armed=true;want=true;paused=false;last=s.position;dur=s.duration;clearTimeout(kick);hint('')}
+   if(!s.paused){if(!armed)Snd.lock();armed=true;want=true;paused=false;last=s.position;dur=s.duration;clearTimeout(kick);hint('');}
    else if(armed&&s.position===0&&want)endT=setTimeout(async()=>{const n=remote?lastS:await pl.getCurrentState();if(want&&n?.paused&&n.position===0)load(next())},1500);
    else if(armed){if(!paused)want=false;paused=true}ui()};
  const j=document.createElement('script');j.src='https://sdk.scdn.co/spotify-player.js';j.async=true;j.onerror=()=>goRemote('The player did not load');document.head.append(j);failT=setTimeout(()=>{if(!ready)goRemote('The player did not answer')},15000)}
@@ -378,7 +384,7 @@ function mount(){api.createController($('slot'),{uri:'spotify:track:'+track[2],w
  c.addListener('ready',()=>{if(ready)return;ready=true;clearTimeout(failT);hint('');if(want)load(track)});
  c.addListener('playback_update',({data:d})=>{if(d.playingURI&&track&&!d.playingURI.endsWith(track[2]))return;
   if(want&&armed&&d.duration&&d.position>=d.duration-60)return load(next());
-  if(!d.isPaused&&d.position>0){if(!armed){Snd.lock();hint('');heard(d.duration)}armed=true;want=true;paused=false;last=d.position;dur=d.duration;clearTimeout(kick)}
+  if(!d.isPaused&&d.position>0){if(!armed){Snd.lock();hint('');heard(d.duration);}armed=true;want=true;paused=false;last=d.position;dur=d.duration;clearTimeout(kick)}
   else if(d.isPaused&&armed){if(want&&dur&&last>dur-2500&&(d.position===0||d.position>dur-1500))return load(next());if(!paused)want=false;paused=true}
   ui()})})}
 const fail=()=>{if(ready||fallback)return;fallback=true;frame();ui();hint('Simple mode: use the Spotify player to play and change tracks.')};
@@ -408,6 +414,28 @@ function relink(){hint('Connecting to Spotify');want=true;armed=false;paused=tru
 function heard(ms){const full=ms>31000;$('con').hidden=full;if(full){store.set('sp','ok');tried=false}else{store.set('sp','skip');if(tried){tried=false;card('stuck')}}}
 $('con').onclick=()=>card('hello');
 
+/* ---------- Ambience: real CC0 field recordings, mixed to match the road outside ---------- */
+const Amb=(()=>{const K=['rain','car','street'],DEF={rain:55,car:50,street:50},lv={};for(const k of K){const v=parseInt(store.get('amb_'+k));lv[k]=v>=0&&v<=100?v:DEF[k]}
+ // how much of each reaches the driver in every kind of place
+ const PLACE={city:{rain:1,car:.85,street:1,lp:5200},bridge:{rain:1,car:1,street:.5,lp:2400},coast:{rain:.95,car:1,street:.42,lp:2200},hills:{rain:.95,car:1,street:.3,lp:1700},tunnel:{rain:.14,car:1.35,street:.4,lp:800}};
+ const X=4;let ac,ch=null,busy=false,open=false,run=false,idle;
+ const loop=c=>{const s=ac.createBufferSource(),g=ac.createGain(),t=Math.max(ac.currentTime+.05,c.next),off=c.first?Math.random()*(c.buf.duration*.6):0,len=(c.buf.duration-off)/c.rate;s.buffer=c.buf;s.playbackRate.value=c.rate;s.connect(g).connect(c.f);
+  // equal-power crossfade, so the loop point cannot be heard
+  const N=24,up=Float32Array.from({length:N},(_,i)=>Math.sin(i/(N-1)*Math.PI/2)),dn=up.slice().reverse();g.gain.setValueAtTime(0,t);g.gain.setValueCurveAtTime(up,t,X);g.gain.setValueCurveAtTime(dn,t+len-X-.05,X);s.start(t,off);s.stop(t+len);c.next=t+len-X-.05;c.first=false;s.onended=()=>g.disconnect()};
+ async function start(){if(ch||busy)return;busy=true;try{const got=await Promise.all(K.map(k=>fetch('sounds/'+k+'.mp3').then(r=>{if(!r.ok)throw new Error(k);return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b))));
+   ch={};K.forEach((k,i)=>{const f=ac.createBiquadFilter(),g=ac.createGain();f.type='lowpass';f.frequency.value=18000;g.gain.value=0;f.connect(g).connect(ac.destination);ch[k]={buf:got[i],f,g,next:0,first:true,rate:1}});
+   setInterval(tick,250);tick()}catch(e){console.warn('ambience',e)}busy=false}
+ function tick(){if(!ch)return;const p=PLACE[S[cur].v.k]||PLACE.city,t=ac.currentTime,spd=Math.min(1.25,(view?.car?.v??15)/20),live=run||open;
+  if(live){clearTimeout(idle);idle=0;if(ac.state==='suspended')ac.resume()}else if(!idle&&ac.state==='running')idle=setTimeout(()=>{if(!run&&!open)ac.suspend()},2500);
+  for(const k of K){const c=ch[k];if(ac.state==='running'&&t>c.next-1)loop(c);let g=live?Math.pow(lv[k]/100,1.6)*1.15*p[k]:0;if(k==='car')g*=.55+.5*spd;c.g.gain.setTargetAtTime(g,t,live?.7:.35);if(k==='street')c.f.frequency.setTargetAtTime(p.lp,t,.5);if(k==='rain')c.f.frequency.setTargetAtTime(S[cur].v.k==='tunnel'?1200:18000,t,.5)}}
+ return{lv,K,wake(){if(!ac){ac=new(window.AudioContext||webkitAudioContext)()}if(run||open){if(ac.state==='suspended')ac.resume();start()}},
+  run(v){run=v;if(ac&&v)this.wake()},open(v){open=v;if(v)this.wake()},set(k,v){lv[k]=v;store.set('amb_'+k,v);tick()},
+  probe:()=>ch&&{state:ac.state,g:Object.fromEntries(K.map(k=>[k,+ch[k].g.gain.value.toFixed(3)])),dur:K.map(k=>Math.round(ch[k].buf.duration))}}})();
+
+for(const k of Amb.K){const r=$('a_'+k),p=()=>r.style.setProperty('--p',r.value+'%');r.value=Amb.lv[k];p();r.oninput=()=>{p();Amb.set(k,+r.value)}}
+$('cfg').onclick=()=>{$('set').showModal();$('sec').focus({focusVisible:false});Amb.open(true)};$('sec').onclick=()=>$('set').close();$('set').onclose=()=>Amb.open(false);$('set').onclick=e=>{const b=$('set').getBoundingClientRect();if(e.target===$('set')&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))$('set').close()};
+for(const e of['click','touchend','keydown'])addEventListener(e,()=>Amb.wake(),true);
+
 /* ---------- Track list ---------- */
 function fill(){const q=$('q').value.trim().toLowerCase(),src=q?S.flatMap((s,i)=>s.t.filter(t=>(t[0]+' '+t[1]).toLowerCase().includes(q)).map(t=>[t,i])):S[cur].t.map(t=>[t,cur]),av=S[cur].t.filter(t=>t[2]).length;
  $('bt').textContent=q?src.length+(src.length===1?' track found':' tracks found'):S[cur].n;$('cnt').textContent=q&&!src.length?'Try an artist name or part of a title.':`${av} of ${S[cur].t.length} tracks on this station are on Spotify. The rest open a YouTube search.`;$('pl').href='https://open.spotify.com/playlist/'+S[cur].p;
@@ -428,7 +456,7 @@ addEventListener('pointercancel',()=>{if(x0===null)return;x0=null;moved=false;D.
 let wh=0,wt=0;const wheel=e=>{e.preventDefault();const n=performance.now();if(n-wt>250)wh=0;wt=n;wh+=e.deltaY||e.deltaX;if(Math.abs(wh)>60){tune(cur+Math.sign(wh));wh=0}};D.addEventListener('wheel',wheel,{passive:false});$('view').addEventListener('wheel',wheel,{passive:false});
 $('ps').onclick=()=>tune(cur-1);$('ns').onclick=()=>tune(cur+1);$('nt').onclick=skip;$('pp').onclick=toggle;
 if(!document.documentElement.requestFullscreen)$('fs').remove();else{$('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});document.addEventListener('fullscreenchange',()=>$('fs').textContent=document.fullscreenElement?'Exit full screen':'Full screen')}
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||$('box').open||$('sp').open)return;
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||$('box').open||$('sp').open||$('set').open)return;
  if(e.code==='ArrowRight')tune(cur+1);else if(e.code==='ArrowLeft')tune(cur-1);else if(e.code==='KeyN')skip();else if(e.code==='KeyH'){if(hidden){hidden=false;wake()}else $('hud').click()}else if(e.code==='Space'&&!e.target.closest?.('button,a'))toggle();else return;e.preventDefault()});
 addEventListener('resize',()=>pos());
 
@@ -436,5 +464,5 @@ track=next();draw();mark();ui();document.fonts.ready.then(()=>pos());
 const cameBack=CLIENT?await Sp.back():null;if(CLIENT&&Sp.in)direct();else embed();
 try{await document.fonts.load('700 40px Archivo').catch(()=>{});view=await makeDrive($('view'),calm);view.init(S[cur].v);view.power(want?1:0)}catch(e){console.error(e);view=null;hint('The 3D road needs WebGL 2. The radio works without it.');setTimeout(()=>hint(''),6000)}
 if(CLIENT&&Sp.in){}else if(cameBack===false)card('failed');else if(!store.get('sp')||(CLIENT&&store.get('sp')==='ok'))card('hello');else if(store.get('sp')!=='ok')$('con').hidden=false;
-window.radio={view:()=>view,Snd,tune,state:()=>({ready,fallback,want,paused,last,dur,track:track[1],st:S[cur].n,i:cur})};
+window.radio={Amb,view:()=>view,Snd,tune,state:()=>({ready,fallback,want,paused,last,dur,track:track[1],st:S[cur].n,i:cur})};
 </script></body></html>
