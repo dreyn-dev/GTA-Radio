@@ -399,7 +399,7 @@ let rt=null;const GU={t:{value:null},R:{value:new T.Vector2()},T:{value:0},rain:
 /* the part of the car in view: a long soft dashboard top and the left pillar */
 const WP=1.2895;let wclk=0,sync=null,fall=1,wetK=1,parked=false;
 /* ---- the car we sit in: body, wheel rim, mirrors and wipers by the author of "−34°", with his permission ---- */
-const{makeCabin}=await import(new URL('cabin.js?v=750265e8',document.baseURI).href);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;
+const{makeCabin}=await import(new URL('cabin.js?v=53a2f240',document.baseURI).href);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;
 const ccam=new T.PerspectiveCamera(57,1,.025,12),shown={};
 const CAB=makeCabin(T,R,{lite:matchMedia('(pointer:coarse)').matches,screen(){},mirror(back){back.position.set(0,.1,0);const far=[];chunks.forEach((c,i)=>{if(i>2){far.push(c.g);c.g.visible=false}});const px=U.uPx.value;U.uPx.value=px*.2;R.clear();R.render(world,back);U.uPx.value=px;for(const g of far)g.visible=true}});
 const cab=CAB.room,sky_=new T.HemisphereLight('#334','#110c0a',1),fill=new T.DirectionalLight('#fff',0);cab.add(sky_,fill,fill.target);fill.target.position.set(-.05,.8,-.5);
