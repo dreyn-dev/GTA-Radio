@@ -500,7 +500,7 @@ const GL=R.getContext(),TX=GL.getExtension('EXT_disjoint_timer_query_webgl2');le
 function gpuIn(){if(!TX)return null;if(tQ){if(!GL.getQueryParameter(tQ,GL.QUERY_RESULT_AVAILABLE))return null;const ms=GL.getQueryParameter(tQ,GL.QUERY_RESULT)/1e6,bad=GL.getParameter(TX.GPU_DISJOINT_EXT);GL.deleteQuery(tQ);tQ=null;if(!bad&&ms>.05&&ms<400){Q.t.push(ms);if(Q.t.length>9)Q.t.shift()}}
  if(++tN%5)return null;tQ=GL.createQuery();GL.beginQuery(TX.TIME_ELAPSED_EXT,tQ);return tQ}
 const gpuMs=()=>Q.t.length<5?null:[...Q.t].sort((a,b)=>a-b)[Q.t.length>>1];
-function gov(raw){Q.f.push(raw);if(Q.f.length<90)return;const gm=gpuMs();if(gm!=null&&gm<11){Q.f=[];Q.ref=null;if(Q.lvl){const r=(STEPS[Q.lvl-1][1]/STEPS[Q.lvl][1])**2;Q.up=gm*r*1.1<11?Q.up+1:0;if(Q.up>1){Q.up=0;Q.t=[];setQ(Q.lvl-1)}}return}Q.up=0;const a=Q.f.sort((x,y)=>x-y);let m=0;for(let i=0;i<81;i++)m+=a[i];m/=81;Q.f=[];
+function gov(raw){Q.f.push(raw);if(Q.f.length<90)return;const gm=gpuMs();if(gm!=null&&gm<11){Q.f=[];Q.ref=null;if(Q.lvl){const r=(STEPS[Q.lvl-1][1]/STEPS[Q.lvl][1])**2;Q.up=gm*r*1.1<11?Q.up+1:0;if(Q.up>1){Q.up=0;Q.t=[];setQ(Q.lvl-1)}}Q.bad=0;return}Q.up=0;if(TX&&(gm==null&&(Q.wait=(Q.wait||0)+1)<4||gm!=null&&(Q.bad=(Q.bad||0)+1)<2)){Q.f=[];return}Q.wait=0;const a=Q.f.sort((x,y)=>x-y);let m=0;for(let i=0;i<81;i++)m+=a[i];m/=81;Q.f=[];
  if(m<=max(min(CAP.n*CAP.iv*1.12,21)/1000,Q.floor)){Q.ref=null;return}
  if(!Q.ref)Q.ref={m,lvl:Q.lvl,k:0};else if(++Q.ref.k>=3&&m>Q.ref.m*.94){setQ(Q.ref.lvl);Q.floor=m*1.15;Q.ref=null;return}
  if(Q.lvl<STEPS.length-1)setQ(Q.lvl+1)}
