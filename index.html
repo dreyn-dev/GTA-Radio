@@ -20,7 +20,7 @@ button,input{font:inherit;color:inherit}button{background:none;border:0;padding:
 .ui button,.ui a,.dial,.embed{pointer-events:auto}
 .top{padding:calc(16px + env(safe-area-inset-top)) 28px 46px;background:linear-gradient(#0009,#0000);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,600px) minmax(0,1fr);gap:28px;align-items:start}
 .logo{font-weight:700;font-stretch:112%;font-size:17px;padding-top:9px;white-space:nowrap}
-.tools{display:flex;gap:20px;justify-content:flex-end;padding-top:9px;white-space:nowrap}.tools button{color:var(--ink);text-shadow:0 1px 6px #000a}.tools button:hover,.hst:hover{color:var(--ac)}.hst{display:flex;align-items:center;gap:7px;cursor:pointer;pointer-events:auto;text-shadow:0 1px 6px #000a}.hst input{width:17px;height:17px;margin:0;accent-color:var(--ac);cursor:pointer}
+.tools{display:flex;gap:20px;justify-content:flex-end;padding-top:9px;white-space:nowrap}.tools button{color:var(--ink);text-shadow:0 1px 6px #000a}.tools button:hover{color:var(--ac)}
 .dial{position:relative;height:46px;overflow:hidden;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-mask:linear-gradient(90deg,#0000,#000 18% 82%,#0000);mask:linear-gradient(90deg,#0000,#000 18% 82%,#0000)}.dial:active{cursor:grabbing}
 .strip{position:absolute;inset:0 auto 0 50%;display:flex;transition:transform .55s cubic-bezier(.2,.9,.25,1)}.drag .strip{transition:none}
 .st{width:150px;flex:none;position:relative;padding:21px 4px 0;font-size:14px;line-height:1.2;font-stretch:88%;white-space:nowrap;color:#e9e1d8c4;text-shadow:0 1px 5px #000c;background:repeating-linear-gradient(90deg,#fff8 0 1px,#0000 1px 15px) 0 0/100% 8px no-repeat}
@@ -64,7 +64,7 @@ dialog[open]{display:flex;flex-direction:column;animation:inn .32s cubic-bezier(
 <div class="ui" id="ui">
 <div class="top"><div class="logo">GTA Radio</div>
 <div class="dial" id="dial" role="group" aria-label="Stations"><div class="strip" id="strip"></div><div class="needle"></div></div>
-<div class="tools"><label class="hst" id="hl"><input type="checkbox" id="hst">Hosts</label><button id="hud">Hide</button><button id="fs">Full screen</button></div>
+<div class="tools"><button id="hud">Hide</button><button id="fs">Full screen</button></div>
 <div class="sign"><h1 id="nm"></h1><p class="meta" id="meta"></p></div></div>
 <p class="hint" id="hint" role="status"></p>
 <div class="bot"><div class="embed" id="embed"><div id="slot"></div></div>
@@ -326,19 +326,19 @@ S.forEach((s,i)=>{const b=document.createElement('button');b.className='st';b.te
 function pos(off=0){const w=$('strip').children[0].offsetWidth;$('strip').style.transform=`translateX(${-(cur+.5)*w+off}px)`}
 function next(){const s=S[cur];let q=queue[cur];
  if(!q||!q.length){q=s.t.filter(t=>t[2]);for(let i=q.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[q[i],q[j]]=[q[j],q[i]]}if(track&&q.length>1&&q[q.length-1]===track)q.reverse();queue[cur]=q}return q.pop()}
-function draw(){const s=S[cur];document.documentElement.style.setProperty('--ac',s.v.l[0]);$('nm').textContent=s.n;$('meta').textContent=s.g+(Host.on?', with '+Host.name:s.h?', hosted by '+s.h:'');[...$('strip').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===cur));pos();wake()}
+function draw(){const s=S[cur];document.documentElement.style.setProperty('--ac',s.v.l[0]);$('nm').textContent=s.n;$('meta').textContent=s.g+(s.h?', hosted by '+s.h:'');[...$('strip').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===cur));pos();wake()}
 function mark(){document.title=track[1]+' | GTA Radio';[...$('list').children].forEach(l=>l.classList.toggle('cur',l._t===track))}
-function ui(){if(!want)Host.stop();$('pi').setAttribute('d',want?PAUSE:PLAY);$('pp').setAttribute('aria-label',want?'Pause':'Play');$('pp').title=(want?'Pause':'Play')+' (Space)';view?.power(want||fallback?1:0);if(!want)wake()}
+function ui(){$('pi').setAttribute('d',want?PAUSE:PLAY);$('pp').setAttribute('aria-label',want?'Pause':'Play');$('pp').title=(want?'Pause':'Play')+' (Space)';view?.power(want||fallback?1:0);if(!want)wake()}
 const hint=t=>{$('hint').textContent=t||''};
 function frame(){const f=document.createElement('iframe');f.src='https://open.spotify.com/embed/playlist/'+S[cur].p;f.height=152;f.title='Spotify player';f.allow='autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';$('embed').classList.add('big');$('embed').replaceChildren(f)}
 function load(t){clearTimeout(tuneT);track=t;mark();armed=false;last=dur=0;paused=true;ui();if(fallback||!ready)return;
  ctl.loadUri('spotify:track:'+t[2]);clearTimeout(kick);
  if(want){ctl.play();let n=0;const again=()=>{if(!want||!paused)return;if(n++<3){ctl.resume?ctl.resume():ctl.play();kick=setTimeout(again,2000)}else hint('The browser blocked autoplay. Press play in the Spotify player once.')};kick=setTimeout(again,2500)}}
 function tune(i,t){const d=i>=cur?1:-1;i=(i+N)%N;if(i===cur){pos();if(t)load(t);return}
- cur=i;store.set('st',S[cur].n);hint('');draw();view?.go(S[cur].v);Snd.tune(d,want&&ready);Host.tune();if(fallback){track=t||next();mark();frame();return}
+ cur=i;store.set('st',S[cur].n);hint('');draw();view?.go(S[cur].v);Snd.tune(d,want&&ready);if(fallback){track=t||next();mark();frame();return}
  armed=false;if(ready&&want){ctl.hold?.();ctl.pause()}const n=t||next();track=n;mark();clearTimeout(tuneT);clearTimeout(kick);tuneT=setTimeout(()=>load(n),450)}
 function toggle(){if(fallback)return hint('Press play in the Spotify player.');
- if(want){want=false;Host.stop();clearTimeout(kick);if(ready)ctl.pause();Snd.power(0);hint('')}else{want=true;Snd.power(1);if(!ready)hint('Loading the player');else if(armed)ctl.resume?ctl.resume():ctl.togglePlay();else load(track)}ui()}
+ if(want){want=false;clearTimeout(kick);if(ready)ctl.pause();Snd.power(0);hint('')}else{want=true;Snd.power(1);if(!ready)hint('Loading the player');else if(armed)ctl.resume?ctl.resume():ctl.togglePlay();else load(track)}ui()}
 function skip(){if(fallback)return hint('Change tracks in the Spotify player.');want=true;Snd.skip();load(next())}
 /* Same small interface as the embed controller, so the radio does not care which one is playing */
 function direct(){const dev={id:null},P={};let pl,uri='',batch=new Set(),busy=0,seq=0,snap=null,endT,remote=false,lastS=null,poll=0,sent=0;
@@ -349,7 +349,7 @@ function direct(){const dev={id:null},P={};let pl,uri='',batch=new Set(),busy=0,
   let r;try{r=await fetch('https://api.spotify.com/v1/me/player/play?device_id='+dev.id,{method:'PUT',headers:{Authorization:'Bearer '+await Sp.token(n===1),'Content-Type':'application/json'},body:JSON.stringify({uris})})}catch(e){if(!Sp.in)return card('again');return hint('No connection to Spotify. Check the internet and press play again.')}
   if(my!==seq)return;busy=0;sent=Date.now();if(r.ok)return hint('');if(n<2&&(r.status===401||r.status===404)){if(r.status===404){if(remote){dev.id=null;store.set('dev','');return choose()}await pl.connect();await new Promise(s=>setTimeout(s,1200))}if(my===seq)return call(n+1);return}
   want=false;ui();if(r.status===403){let m='';try{m=(await r.json()).error?.message||''}catch(e){}return refused(m)}hint(r.status===429?'Spotify asks to slow down. Try again in a minute.':'Spotify could not start the track. Press play again.')};
- let vol=.85,vt;Object.assign(P,{duck(v){if(remote)return;clearInterval(vt);const to=v?.3:.85;vt=setInterval(()=>{vol+=Math.sign(to-vol)*Math.min(.06,Math.abs(to-vol));pl.setVolume?.(vol);if(Math.abs(to-vol)<.001)clearInterval(vt)},45)},hold(){busy=Date.now();seq++;clearTimeout(endT)},loadUri(u){uri=u;const id=u.split(':')[2],t=S[cur].t.find(t=>t[2]===id);snap=null;if(t)show(t[1],t[0],id)},play(){if(dev.id)call();else if(remote)choose()},pause(){remote?cmd('pause'):pl.pause()},resume(){if(!busy)remote?cmd('play'):pl.resume()},destroy(){clearInterval(poll);pl?.disconnect()}});
+ Object.assign(P,{hold(){busy=Date.now();seq++;clearTimeout(endT)},loadUri(u){uri=u;const id=u.split(':')[2],t=S[cur].t.find(t=>t[2]===id);snap=null;if(t)show(t[1],t[0],id)},play(){if(dev.id)call();else if(remote)choose()},pause(){remote?cmd('pause'):pl.pause()},resume(){if(!busy)remote?cmd('play'):pl.resume()},destroy(){clearInterval(poll);pl?.disconnect()}});
  // Browsers without protected playback: the radio drives the Spotify app instead
  const api3=async(p,o={})=>fetch('https://api.spotify.com/v1/me/player'+p,{...o,headers:{Authorization:'Bearer '+await Sp.token()}});
  const cmd=c=>api3('/'+c+'?device_id='+dev.id,{method:'PUT'}).then(r=>{if(c==='pause'&&r.ok){paused=true;ui()}},()=>hint('No connection to Spotify.'));
@@ -368,7 +368,7 @@ function direct(){const dev={id:null},P={};let pl,uri='',batch=new Set(),busy=0,
   pl.connect()};
  const onState=s=>{if(!s||busy)return;lastS=s;const c=s.track_window.current_track;if(!c)return;const id=[c.id,c.linked_from?.id].find(i=>batch.has(i))||(c.id===track[2]?c.id:null),names=c.artists.map(a=>a.name).join(', ');if(!id&&Date.now()-sent<3000)return;
    if(id&&id!==track[2]){track=S[cur].t.find(t=>t[2]===id)||track;mark()}show(c.name,names,c.id,c.album.images[0]?.url);snap={p:s.position,d:s.duration||1,on:!s.paused,t:Date.now()};clearTimeout(endT);
-   if(!s.paused){if(!armed)Snd.lock();armed=true;want=true;paused=false;last=s.position;dur=s.duration;clearTimeout(kick);hint('');Host.track(track)}
+   if(!s.paused){if(!armed)Snd.lock();armed=true;want=true;paused=false;last=s.position;dur=s.duration;clearTimeout(kick);hint('')}
    else if(armed&&s.position===0&&want)endT=setTimeout(async()=>{const n=remote?lastS:await pl.getCurrentState();if(want&&n?.paused&&n.position===0)load(next())},1500);
    else if(armed){if(!paused)want=false;paused=true}ui()};
  const j=document.createElement('script');j.src='https://sdk.scdn.co/spotify-player.js';j.async=true;j.onerror=()=>goRemote('The player did not load');document.head.append(j);failT=setTimeout(()=>{if(!ready)goRemote('The player did not answer')},15000)}
@@ -378,7 +378,7 @@ function mount(){api.createController($('slot'),{uri:'spotify:track:'+track[2],w
  c.addListener('ready',()=>{if(ready)return;ready=true;clearTimeout(failT);hint('');if(want)load(track)});
  c.addListener('playback_update',({data:d})=>{if(d.playingURI&&track&&!d.playingURI.endsWith(track[2]))return;
   if(want&&armed&&d.duration&&d.position>=d.duration-60)return load(next());
-  if(!d.isPaused&&d.position>0){if(!armed){Snd.lock();hint('');heard(d.duration);setTimeout(()=>Host.track(track))}armed=true;want=true;paused=false;last=d.position;dur=d.duration;clearTimeout(kick)}
+  if(!d.isPaused&&d.position>0){if(!armed){Snd.lock();hint('');heard(d.duration)}armed=true;want=true;paused=false;last=d.position;dur=d.duration;clearTimeout(kick)}
   else if(d.isPaused&&armed){if(want&&dur&&last>dur-2500&&(d.position===0||d.position>dur-1500))return load(next());if(!paused)want=false;paused=true}
   ui()})})}
 const fail=()=>{if(ready||fallback)return;fallback=true;frame();ui();hint('Simple mode: use the Spotify player to play and change tracks.')};
@@ -408,51 +408,6 @@ function relink(){hint('Connecting to Spotify');want=true;armed=false;paused=tru
 function heard(ms){const full=ms>31000;$('con').hidden=full;if(full){store.set('sp','ok');tried=false}else{store.set('sp','skip');if(tried){tried=false;card('stuck')}}}
 $('con').onclick=()=>card('hello');
 
-/* ---------- Hosts: invented people with their own scripts, spoken by the browser's built-in voices ---------- */
-const DJ={
-'Flash FM':['Coco Vale','f',1.12,1.06,'Coco Vale here. Every light on this street is dancing, so no excuses.','I own eleven pairs of sunglasses and it is midnight. Judge me.','If the car behind you is singing, sing louder.','My neighbour asked me to turn it down. I moved the neighbour a playlist instead.','Three things I trust: lip gloss, green lights and a big chorus.'],
-'Cocoteo FM':['Nando Brisa','m',1.02,1.0,'Nando Brisa with you. Windows down, sea on the right, worries in the trunk.','Somebody left a sandal on the beach. Take your time, it is having a better evening than you.','I was told to be on time today. I was told many things.','If your hips are not moving, check that the engine is on.','The sun went down and nobody went home. Good.'],
-'Vice City Rap Radio':['Tasha Quill','f',1.08,.92,'Tasha Quill on the mic. Sit up straight, this one has bass.','I do not take requests. I take compliments.','Someone said I talk too much. That someone now works mornings.','Check your mirrors, check your ego, turn it up.','Rent is due, but so is this beat.'],
-'Dirty South Classics':['Big Lyle Porter','m',.92,.72,'Big Lyle Porter, slow as syrup and twice as sweet.','My grandmother can hear this trunk rattle from two counties away. She approves.','Drive slow. The songs are long and the night is longer.','I put new speakers in the truck. The truck is now mostly speakers.','If it does not shake the mirror, it does not make the list.'],
-'Vice City FM':['Rex Halloran','m',1.06,1.08,'Rex Halloran, still wearing the jacket, still owning the shoulders.','I have a phone in my car. It weighs nine pounds. Nobody calls.','Big hair, bigger choruses. We did not ask questions back then.','I once bought a synthesizer instead of a boat. No regrets, very little fishing.','Keep it neon, my friends.'],
-'V-Rock':['Dale Brannigan','m',1.04,.78,'Dale Brannigan. If your ears stop ringing, call the station.','My doctor said avoid loud noises. I found a quieter doctor.','That guitar solo was longer than my last marriage, and better planned.','No ballads until the tank is empty.','Both hands on the wheel. Fine, one hand and one fist.'],
-'Emotion 98.3':['Warren Dove','m',.88,.88,'Warren Dove, here for everyone who said they were fine.','Rain on the glass, and nobody in the passenger seat. I set it up for you.','I wrote her a letter. I read it to you all instead. She changed the station.','It is okay to pull over and feel something.','Whoever you are thinking of, they are probably asleep. Drive on.'],
-'Honey FM':['Simone Avery','f',.9,.86,'Simone Avery. Dim the dashboard and let me take it from here.','Good things take time. So does finding parking.','If you are heading home to somebody, take the long road and arrive smiling.','I like my coffee slow and my songs slower.','Say sorry first. It costs less than flowers.'],
-'Back Country Radio':['June Tackett','f',.95,.96,'June Tackett, broadcasting from a shed with excellent acoustics.','Saw a cow standing in the road this morning. We talked. She made good points.','My truck has two hundred thousand miles and one working door.','If you pass a farm stand, stop. If it is honest box, be honest.','Dust on the hood, sun in your eyes, nowhere you have to be.'],
-'AfroBank FM':['Kemi Lawal','f',1.08,1.02,'Kemi Lawal with you. If you are sitting still, you are doing it wrong.','I only came to play one record. That was four hours ago.','Drums first, questions later.','Whoever invented the slow lane never heard this station.','Call your auntie. Then turn this up and call her again.'],
-'The Chamber 106.6':['Mort Grisham','m',.98,.5,'Mort Grisham. Welcome to the tunnel. There is no light at the end, I checked.','I have a very gentle cat named Buttons. This next one is for Buttons.','Please hydrate. Then resume screaming.','My yoga teacher asked me to bring my own music once.','Louder is not always better. That was a joke.'],
-'Stockyard FM':['Pip Larkin','f',1.05,1.12,'Pip Larkin. I liked this station before it had listeners.','My band broke up. We had not met yet.','This next one was recorded in a kitchen. You can almost hear the toast.','I bought a jacket from someone who bought it from me.','If you know this song, act like you do not.'],
-'CircoLoco Records Radio':['Vito Sandal','m',1.0,.84,'Vito Sandal. What day is it? No, do not tell me.','The drop is coming. It is always coming. That is the secret.','I went outside once this summer. Very bright, no kick drum.','Follow the lights, trust the tempo.','Somebody has my left shoe. Keep it, dance with it.'],
-'The Vault Radio':['Unit Nine','f',.94,.6,'You found the vault. Unit Nine is awake.','There are no windows down here, and nobody has complained.','Pulse steady. Lights steady. Continue.','Your exit was four songs ago.','I counted every light in this tunnel. Then I counted them back.'],
-'Worldwide FM':['Anselm Okoro','m',.94,.94,'Anselm Okoro. No passport needed, just decent speakers.','I found this next one in a shop that sold mostly umbrellas.','Every city sounds different at two in the morning. This is my favourite kind of map.','Listen for the bass player. Nobody ever thanks the bass player.','The bridge is long, and so is my record collection.'],
-'Kaleidoscope FM':['Professor Plume','m',.96,1.0,'Professor Plume here. I hold a degree in something, I am quite sure of it.','This next song makes no sense, and I have never been happier.','I was once chased by a goose. It had excellent rhythm.','Colours sound better when you are not looking at them.','I dropped my notes. They have improved.'],
-'Radio La Ola':['Rosalba Marín','f',.98,.98,'Rosalba Marín. These songs have been to more weddings than you have.','If you know the words, sing. If you do not, sing with confidence.','My mother cleaned the whole house to this next one. So the house is clean.','Warm wind, old songs, good company.','Dance first. The dishes will still be there.'],
-'Radio On-U':['Barnaby Wells','m',.86,.8,'Barnaby Wells, turning the echo up, up, up.','I fixed the tape machine with a spoon. It sounds better now.','Heavy rain, heavy bass, light heart.','Leave some space in the music. Leave some in the day as well.','There is a delay on this microphone. There is a delay on me too.'],
-'The Sniper of La Perle':['Mireille Joseph','f',1.02,.95,'Mireille Joseph with you, all the way across the bridge.','The city looks small from up here. The music does not.','I promised to keep it short. Then I saw the track list.','Turn it up for the people in the next car. They need it.','Rain can wait. We are busy.'],
-'Gloriana Blues Radio':['Otis Fairweather','m',.84,.66,'Otis Fairweather. Pull up a chair, or a car seat, whatever you have got.','I had a dog, a woman and a good guitar. I still have the guitar.','Three chords and a flat tyre. That is a whole evening.','It has been raining since Tuesday. I am not saying which Tuesday.','Nobody here is in a hurry, least of all the drummer.'],
-'Leonida Jazz Radio':['Delphine Marsh','f',.88,.82,'Delphine Marsh. The last table is yours, and so is the street.','The saxophone player is late again. It is the best part.','There is no wrong note, only an unexpected turn. Please do not drive this way.','Wet pavement, warm keys, one more tune.','I asked for silence once. They gave it a solo.'],
-'Symphony FM':['Edmund Hale','m',.86,.92,'Edmund Hale. Kindly refrain from honking between movements.','The conductor has asked me to mention his hair. It is considerable.','A gentle piece now, unless you know the ending.','I conducted from the car this morning. Two motorists applauded.','Composers wrote for candlelight. Headlights will do.'],
-'Off Air':['The Night Shift','f',.9,.76,'Is this thing on? It is not supposed to be.','Nobody scheduled this. Enjoy it quietly.','I found these tapes in a box marked do not play. So.','The transmitter is warm. The coffee is not.','If anyone asks, you heard nothing but rain.']};
-const Host=(()=>{const syn=window.speechSynthesis;let on=!!syn&&store.get('hosts')==='1',fresh=true,n=0,next=2,prev=null,seen=null,said={},live=null,tm,safe,primed=false;
- const F=/female|zira|aria|jenny|samantha|susan|hazel|karen|moira|tessa|fiona|victoria|ava|allison|serena|sonia|libby|michelle|ana|natasha|google us english/i,M=/\bmale|david|mark|guy|daniel|alex|fred|george|ryan|james|christopher|eric|roger|steffan|tom|oliver|arthur|rishi|william/i;
- const voice=(g,k)=>{const all=syn.getVoices().filter(v=>/^en/i.test(v.lang)),fem=v=>F.test(v.name),mal=v=>!fem(v)&&M.test(v.name)||/uk english male/i.test(v.name);let l=all.filter(g==='f'?v=>fem(v)&&!/uk english male/i.test(v.name):mal);if(!l.length)l=all;const good=l.filter(v=>/natural|google|premium|enhanced/i.test(v.name));if(good.length)l=good;return l[k%l.length]};
- const clean=s=>s.replace(/\s*[\(\[].*?[\)\]]/g,'').replace(/\b(ft|feat)\.?\s/gi,'featuring ').replace(/\s*&\s*/g,' and ').replace(/\$/g,'s').replace(/\s-\s.*(remaster|mix|version|edit).*$/i,'').trim(),who=t=>{const a=clean(t[0]).split(/,\s*/);return a.length>2?a[0]+' and friends':a.join(' and ')};
- const stop=()=>{clearTimeout(tm);clearTimeout(safe);if(live){live=null;syn.cancel();ctl?.duck?.(false)}};
- const say=text=>{if(!on||!want||paused)return;stop();const d=DJ[S[cur].n],v=voice(d[1],cur),parts=text.match(/[^.!?]+[.!?]+/g)||[text];ctl?.duck?.(true);const me=live={};
-  const done=()=>{if(live!==me)return;live=null;clearTimeout(safe);ctl?.duck?.(false)};me.u=parts.map((p,i)=>{const u=new SpeechSynthesisUtterance(p.trim());if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';u.rate=d[2];u.pitch=d[3];if(i===parts.length-1)u.onend=done;u.onerror=done;return u});me.u.forEach(u=>syn.speak(u));safe=setTimeout(()=>{syn.cancel();done()},24000)};
- const line=()=>{const s=S[cur].n,L=DJ[s].slice(5);let q=said[s];if(!q?.length)q=said[s]=L.sort(()=>Math.random()-.5);return q.pop()},pick=a=>a[Math.random()*a.length|0];
- return{ok:!!syn,get on(){return on},get name(){return DJ[S[cur].n][0]},stop,
-  set(v){on=v;store.set('hosts',v?'1':'0');if(v){fresh=true;if(want&&!paused){fresh=false;clearTimeout(tm);tm=setTimeout(()=>say(DJ[S[cur].n][4]),300)}}else stop()},
-  prime(){if(primed||!on)return;primed=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;syn.speak(u)},
-  tune(){stop();fresh=true;prev=null;seen=null},
-  track(t){if(t===seen)return;prev=seen;seen=t;stop();if(!on)return;let text='';const now=clean(t[1]),by=who(t);
-   if(fresh){fresh=false;n=0;next=2;text=DJ[S[cur].n][4]+' '+pick([`This is ${now}, by ${by}.`,`Here comes ${by}, with ${now}.`,`Starting with ${by}. ${now}.`])}
-   else if(++n>=next){n=0;next=2+(Math.random()*2|0);text=pick([prev?`That was ${who(prev)}, with ${clean(prev[1])}. `:'',''])+line()+' '+pick([`Now, ${by}, and ${now}.`,`Up next, ${now}, by ${by}.`,`This one is ${now}. ${by}.`])}
-   if(text)tm=setTimeout(()=>say(text),900)}}})();
-if(window.speechSynthesis)speechSynthesis.getVoices();
-
-$('hst').checked=Host.on;if(!Host.ok)$('hl').remove();$('hl').title='Hosts talk over the start of some songs';$('hst').onchange=()=>{Host.set($('hst').checked);draw()};for(const e of['click','touchend','keydown'])addEventListener(e,()=>Host.prime(),true);
-
 /* ---------- Track list ---------- */
 function fill(){const q=$('q').value.trim().toLowerCase(),src=q?S.flatMap((s,i)=>s.t.filter(t=>(t[0]+' '+t[1]).toLowerCase().includes(q)).map(t=>[t,i])):S[cur].t.map(t=>[t,cur]),av=S[cur].t.filter(t=>t[2]).length;
  $('bt').textContent=q?src.length+(src.length===1?' track found':' tracks found'):S[cur].n;$('cnt').textContent=q&&!src.length?'Try an artist name or part of a title.':`${av} of ${S[cur].t.length} tracks on this station are on Spotify. The rest open a YouTube search.`;$('pl').href='https://open.spotify.com/playlist/'+S[cur].p;
@@ -481,5 +436,5 @@ track=next();draw();mark();ui();document.fonts.ready.then(()=>pos());
 const cameBack=CLIENT?await Sp.back():null;if(CLIENT&&Sp.in)direct();else embed();
 try{await document.fonts.load('700 40px Archivo').catch(()=>{});view=await makeDrive($('view'),calm);view.init(S[cur].v);view.power(want?1:0)}catch(e){console.error(e);view=null;hint('The 3D road needs WebGL 2. The radio works without it.');setTimeout(()=>hint(''),6000)}
 if(CLIENT&&Sp.in){}else if(cameBack===false)card('failed');else if(!store.get('sp')||(CLIENT&&store.get('sp')==='ok'))card('hello');else if(store.get('sp')!=='ok')$('con').hidden=false;
-window.radio={Host,view:()=>view,Snd,tune,state:()=>({ready,fallback,want,paused,last,dur,track:track[1],st:S[cur].n,i:cur})};
+window.radio={view:()=>view,Snd,tune,state:()=>({ready,fallback,want,paused,last,dur,track:track[1],st:S[cur].n,i:cur})};
 </script></body></html>
