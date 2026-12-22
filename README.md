@@ -1,14 +1,20 @@
-# Бардачок
+# GTA Radio
 
-Фанатское радио для личного прослушивания: 23 подборки со станций GTA VI, вид на дорогу через лобовое стекло и дворники вместо переключателя каналов.
+An unofficial fan radio for personal listening, with an endless road to drive while the music plays.
 
-Открыть: https://dreyn-dev.github.io/GTA-Radio/
+Open: https://dreyn-dev.github.io/GTA-Radio/
 
-- Музыку играет официальный встроенный плеер Spotify. В репозитории нет аудиофайлов.
-- Чтобы треки играли целиком, войди в Spotify в том же браузере.
-- Дорога, дождь и дворник рисуются кодом (Canvas 2D и WebGL 2), без картинок и библиотек.
-- Весь сайт в одном файле `index.html`, сборка не нужна.
+- Music plays through the official Spotify embed. There are no audio files in this repository. Log in to Spotify in the same browser for full songs.
+- The road, car, scenery, weather and tuning sounds are original and generated in code (three.js, WebGL 2, Web Audio).
+- Every station has its own place, time of day and weather.
+- The whole site is one file, `index.html`. No build step.
 
-Управление: `←` `→` станция, `пробел` пауза, `N` следующий трек. Ручку можно крутить мышкой, пальцем или колёсиком.
+| Control | Action |
+|---|---|
+| `W` `A` `S` `D`, or drag the road | Drive. Let go and the car drives itself |
+| `←` `→`, mouse wheel, or drag the dial | Change station |
+| `Space` | Play or pause |
+| `N` | Next track |
+| `H` | Hide or show controls |
 
-Список треков: [gist yxssxn](https://gist.github.com/yxssxn/0b245b4e79b9432de4af72e7abecff92), по титрам игры. Проект не связан с Rockstar Games и Spotify.
+Track list: [gist by yxssxn](https://gist.github.com/yxssxn/0b245b4e79b9432de4af72e7abecff92), based on the game's credits. Not affiliated with Rockstar Games or Spotify.
